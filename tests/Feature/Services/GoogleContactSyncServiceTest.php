@@ -12,8 +12,11 @@ use App\Models\RelatieType;
 use App\Services\Google\GoogleContactSyncService;
 use App\Services\Google\GooglePeopleApiClient;
 use Google\Service\PeopleService;
+use Google\Service\PeopleService\ClientData;
 use Google\Service\PeopleService\ContactGroup;
+use Google\Service\PeopleService\ListConnectionsResponse;
 use Google\Service\PeopleService\Person;
+use Google\Service\PeopleService\Resource\PeopleConnections;
 use Illuminate\Support\Facades\Cache;
 
 beforeEach(function () {
@@ -1115,4 +1118,130 @@ test('syncAll still syncs the other accounts when one is locked', function () {
     $this->assertDatabaseHas('soli_google_contact_syncs', ['google_user_email' => $this->googleEmail]);
     $this->assertDatabaseMissing('soli_google_contact_syncs', ['google_user_email' => $locked]);
     expect(GoogleContactSyncLog::latest('id')->first()->status)->toBe('completed_with_errors');
+});
+
+// --- orphaned contacts ---
+
+function soliManagedContact(string $resourceName): Person
+{
+    $tag = new ClientData;
+    $tag->setKey('managed_by');
+    $tag->setValue('soli_admin');
+
+    $person = new Person;
+    $person->setResourceName($resourceName);
+    $person->setClientData([$tag]);
+
+    return $person;
+}
+
+function mockFullSyncForOrphans($test, array $managedContacts): void
+{
+    $test->mockApiClient->shouldReceive('forUser')->andReturn($test->mockService);
+    $test->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
+    $test->mockApiClient->shouldReceive('createContactGroup')->andReturn(new ContactGroup);
+    $test->mockApiClient->shouldReceive('listManagedContacts')->andReturn($managedContacts);
+}
+
+test('syncForUser deletes our contacts that no sync row points to', function () {
+    $relatie = Relatie::factory()->create();
+    $service = app(GoogleContactSyncService::class);
+    GoogleContactSync::create([
+        'relatie_id' => $relatie->id,
+        'google_user_email' => $this->googleEmail,
+        'google_resource_name' => 'people/tracked',
+        'data_hash' => $service->computeDataHash($relatie->load(['emails', 'onderdelen', 'types'])),
+    ]);
+
+    mockFullSyncForOrphans($this, [soliManagedContact('people/tracked'), soliManagedContact('people/orphan')]);
+    $this->mockApiClient->shouldReceive('batchDeleteContacts')
+        ->once()
+        ->with($this->mockService, ['people/orphan']);
+
+    $stats = $service->syncForUser($this->googleEmail);
+
+    expect($stats['deleted'])->toBe(1)
+        ->and($stats['errors'])->toBeEmpty();
+    $this->assertDatabaseHas('soli_google_contact_syncs', ['google_resource_name' => 'people/tracked']);
+});
+
+test('a contact behind a duplicate sync row is not treated as an orphan', function () {
+    $relatie = Relatie::factory()->create();
+    $service = app(GoogleContactSyncService::class);
+    $hash = $service->computeDataHash($relatie->load(['emails', 'onderdelen', 'types']));
+    foreach (['people/first', 'people/second'] as $resourceName) {
+        GoogleContactSync::create([
+            'relatie_id' => $relatie->id,
+            'google_user_email' => $this->googleEmail,
+            'google_resource_name' => $resourceName,
+            'data_hash' => $hash,
+        ]);
+    }
+
+    mockFullSyncForOrphans($this, [soliManagedContact('people/first'), soliManagedContact('people/second')]);
+    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
+
+    $stats = $service->syncForUser($this->googleEmail);
+
+    expect($stats['deleted'])->toBe(0);
+});
+
+test('a contact deleted for an inactive relatie is not deleted a second time as an orphan', function () {
+    $relatie = Relatie::factory()->inactief()->create();
+    GoogleContactSync::create([
+        'relatie_id' => $relatie->id,
+        'google_user_email' => $this->googleEmail,
+        'google_resource_name' => 'people/inactive',
+        'data_hash' => 'old',
+    ]);
+
+    mockFullSyncForOrphans($this, [soliManagedContact('people/inactive')]);
+    $this->mockApiClient->shouldReceive('batchDeleteContacts')
+        ->once()
+        ->with($this->mockService, ['people/inactive']);
+
+    $stats = app(GoogleContactSyncService::class)->syncForUser($this->googleEmail);
+
+    expect($stats['deleted'])->toBe(1);
+});
+
+test('a failed orphan delete is reported and the sync finishes', function () {
+    mockFullSyncForOrphans($this, [soliManagedContact('people/orphan')]);
+    $this->mockApiClient->shouldReceive('batchDeleteContacts')->andThrow(new RuntimeException('quota'));
+
+    $stats = app(GoogleContactSyncService::class)->syncForUser($this->googleEmail);
+
+    expect($stats['failed'])->toBe(1)
+        ->and($stats['errors'][0])->toContain('Orphan delete failed');
+});
+
+test('a dry run does not delete orphans', function () {
+    $this->mockApiClient->shouldReceive('forUser')->andReturn($this->mockService);
+    $this->mockApiClient->shouldReceive('listManagedContacts')->never();
+    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
+
+    app(GoogleContactSyncService::class)->syncForUser($this->googleEmail, dryRun: true);
+});
+
+test('listManagedContacts returns only contacts carrying our managed_by tag', function () {
+    $own = new Person;
+    $own->setResourceName('people/users-own');
+    $otherTag = new ClientData;
+    $otherTag->setKey('managed_by');
+    $otherTag->setValue('another_app');
+    $otherApp = new Person;
+    $otherApp->setResourceName('people/other-app');
+    $otherApp->setClientData([$otherTag]);
+
+    $response = new ListConnectionsResponse;
+    $response->setConnections([$own, $otherApp, soliManagedContact('people/ours')]);
+
+    $connections = Mockery::mock(PeopleConnections::class);
+    $connections->shouldReceive('listPeopleConnections')->andReturn($response);
+    $service = Mockery::mock(PeopleService::class);
+    $service->people_connections = $connections;
+
+    $contacts = (new GooglePeopleApiClient)->listManagedContacts($service);
+
+    expect(array_map(fn ($p) => $p->getResourceName(), $contacts))->toBe(['people/ours']);
 });

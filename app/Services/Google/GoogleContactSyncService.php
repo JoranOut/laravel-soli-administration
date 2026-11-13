@@ -11,6 +11,7 @@ use App\Models\Onderdeel;
 use App\Models\Relatie;
 use App\Models\RelatieType;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -236,9 +237,8 @@ class GoogleContactSyncService
 
         // 3. Load existing sync mappings for this user, keyed per contact
         //    (main contact = type key 0, split contacts = relatie_type_id)
-        $existingSyncs = GoogleContactSync::where('google_user_email', $googleEmail)
-            ->get()
-            ->keyBy(fn ($sync) => $sync->relatie_id.':'.($sync->relatie_type_id ?? 0));
+        $allSyncs = GoogleContactSync::where('google_user_email', $googleEmail)->get();
+        $existingSyncs = $allSyncs->keyBy(fn ($sync) => $sync->relatie_id.':'.($sync->relatie_type_id ?? 0));
 
         // 4. Pre-fetch all managed contacts from Google (uses read requests, not critical reads)
         //    This replaces individual getContact() calls which cost 1 critical read each.
@@ -394,13 +394,53 @@ class GoogleContactSyncService
             }
         }
 
-        // 9. Clean up stale groups
+        // 9. Delete orphans: contacts tagged as ours that no sync row points to
+        if (! $dryRun) {
+            $this->deleteOrphanedContacts($service, $googleEmail, $contactMap, $allSyncs, $stats);
+        }
+
+        // 10. Clean up stale groups
         if (! $dryRun) {
             $this->cleanupStaleGroups($service, $googleEmail);
             $this->cleanupStaleTypeGroups($service, $googleEmail);
         }
 
         return $stats;
+    }
+
+    /**
+     * A contact can lose its sync row while staying in Google, e.g. when a run
+     * dies between the create and saving the row. $contactMap only holds contacts
+     * with our managed_by tag, so a user's own contacts are never touched.
+     */
+    private function deleteOrphanedContacts(mixed $service, string $googleEmail, array $contactMap, Collection $allSyncs, array &$stats): void
+    {
+        $tracked = $allSyncs->pluck('google_resource_name')->flip();
+        $orphans = array_values(array_filter(
+            array_keys($contactMap),
+            fn ($resourceName) => ! $tracked->has($resourceName),
+        ));
+
+        if (empty($orphans)) {
+            return;
+        }
+
+        $this->log('Deleting '.count($orphans)." orphaned contacts for {$googleEmail}");
+
+        foreach (array_chunk($orphans, self::BATCH_DELETE_LIMIT) as $chunk) {
+            try {
+                $this->apiClient->batchDeleteContacts($service, $chunk);
+                $stats['deleted'] += count($chunk);
+            } catch (\Throwable $e) {
+                $stats['failed'] += count($chunk);
+                $stats['errors'][] = "Orphan delete failed ({$googleEmail}, ".count($chunk)." contacts): {$e->getMessage()}";
+                Log::warning('Google Contacts orphan delete failed', [
+                    'google_user' => $googleEmail,
+                    'count' => count($chunk),
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
     }
 
     private function runSyncRelatieForUser(Relatie $relatie, string $googleEmail, bool $dryRun): array
