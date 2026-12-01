@@ -76,6 +76,11 @@ class RelatieContactController extends Controller
         $oldEmail = $email->email;
         $isLoginEmail = $relatie->user && $relatie->user->email === $oldEmail;
 
+        // Whoever changes a login email can reset that account's password.
+        if ($isLoginEmail && ! $request->user()->can('users.edit')) {
+            abort(403, __('Changing a login email requires permission to manage user accounts.'));
+        }
+
         $uniqueRule = 'unique:users,email';
         if ($isLoginEmail) {
             $uniqueRule .= ','.$relatie->user->id;
