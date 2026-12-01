@@ -350,6 +350,6 @@ The server is patched by hand, and `laravel-soli-music-library` runs on the same
 
 ### Config
 
-- Fortify: registration disabled, 2FA enabled
+- Fortify: registration disabled, 2FA not enabled
 - Passwords (prod): min 12, mixed case, numbers, symbols, uncompromised
 - Spatie Permission: `soli_` prefix, 24h cache

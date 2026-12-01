@@ -4,12 +4,17 @@ namespace Database\Seeders;
 
 use App\Models\GoogleContactSyncLog;
 use App\Models\Relatie;
+use Database\Seeders\Concerns\RefusesProduction;
 use Illuminate\Database\Seeder;
 
 class GoogleContactSyncLogSeeder extends Seeder
 {
+    use RefusesProduction;
+
     public function run(): void
     {
+        $this->refuseInProduction();
+
         $relatie = Relatie::first();
 
         // Successful full sync

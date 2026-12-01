@@ -30,6 +30,15 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Only the APP_URL host, so a forged Host header cannot reach password-reset
+        // links. Laravel skips this check in the local environment and in tests.
+        $middleware->trustHosts(
+            at: fn () => array_filter([
+                ($host = parse_url((string) config('app.url'), PHP_URL_HOST)) ? '^'.preg_quote($host).'$' : null,
+            ]),
+            subdomains: false,
+        );
+
         $middleware->web(prepend: [
             SecurityHeaders::class,
         ]);

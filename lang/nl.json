@@ -622,5 +622,6 @@
     "Top 5": "Top 5",
     "All :count places": "Alle :count plaatsen",
     "Changing a login email requires permission to manage user accounts.": "Voor het wijzigen van een inlog-e-mail is het recht nodig om gebruikersaccounts te beheren.",
-    "Relation updated. The linked user account was disconnected, not deleted.": "Relatie bijgewerkt. Het gekoppelde gebruikersaccount is ontkoppeld, niet verwijderd."
+    "Relation updated. The linked user account was disconnected, not deleted.": "Relatie bijgewerkt. Het gekoppelde gebruikersaccount is ontkoppeld, niet verwijderd.",
+    "If an account exists for this email address, we have emailed a password reset link.": "Als er een account met dit e-mailadres bestaat, hebben we een link gestuurd om uw wachtwoord te herstellen."
 }

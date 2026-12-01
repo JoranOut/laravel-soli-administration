@@ -11,6 +11,7 @@ use App\Observers\EmailGoogleSyncObserver;
 use App\Observers\RelatieGoogleSyncObserver;
 use App\OpenId\OauthClientContext;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,9 @@ class AppServiceProvider extends ServiceProvider
 
         Passport::defaultScopes(['openid']);
 
+        Passport::tokensExpireIn(CarbonInterval::hour());
+        Passport::refreshTokensExpireIn(CarbonInterval::days(30));
+
         Passport::authorizationView(fn (array $params) => inertia('auth/oauth-authorize', array_merge($params, [
             'csrfToken' => csrf_token(),
         ])));
@@ -81,14 +85,15 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(8)
+        // Applies only when a password is set; existing shorter passwords still log in.
+        Password::defaults(fn (): Password => app()->isProduction()
+            ? Password::min(12)
                 ->mixedCase()
                 ->letters()
                 ->numbers()
                 ->symbols()
                 ->uncompromised()
-            : null,
+            : Password::min(12),
         );
 
         if (app()->isProduction()) {
