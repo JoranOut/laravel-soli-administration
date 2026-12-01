@@ -320,6 +320,10 @@ gh run watch $(gh run list --workflow=deploy.yml --limit 1 --json databaseId --j
 
 Hetzner VPS. Builds → rsync to `staging/` → symlinks .env/storage → **backup DB** → migrate → swap `staging`→`current` → cache warm → health check. Previous release kept in `previous/`, last failed one in `failed/`.
 
+The workflow refuses any ref other than `main` and runs in the `production` environment; required reviewers and the branch restriction are set on that environment in the repository settings. The server's host key comes from the `HETZNER_SSH_KNOWN_HOSTS` secret. While that secret is empty the deploy falls back to `ssh-keyscan` and prints a warning. The value's host name must match `HETZNER_SSH_HOST` exactly.
+
+Actions are pinned to commit SHAs with the version in a trailing comment; Renovate (`helpers:pinGitHubActionDigests`) keeps them current.
+
 **A failed deploy rewinds the code, not the database.**
 
 | | rewound? |
