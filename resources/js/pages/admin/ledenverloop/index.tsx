@@ -7,9 +7,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
-import type { PaginatedResponse, Relatie } from '@/types/admin';
+import type { PaginatedResponse } from '@/types/admin';
 
-type LedenverloopRelatie = Relatie & {
+type LedenverloopRelatie = {
+    id: number;
+    volledige_naam: string;
+    onderdelen: Array<{ id: number; naam: string }>;
     lid_datum: string;
     reden_vertrek?: string | null;
 };
@@ -49,7 +52,7 @@ export default function LedenverloopIndex({ joined, left, tab }: Props) {
             label: t('Sections'),
             render: (relatie) => (
                 <div className="flex flex-wrap gap-1">
-                    {relatie.onderdelen?.map((onderdeel) => (
+                    {relatie.onderdelen.map((onderdeel) => (
                         <Badge key={onderdeel.id} variant="secondary">
                             {onderdeel.naam}
                         </Badge>

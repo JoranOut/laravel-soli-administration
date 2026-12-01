@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOnderdeelRequest;
 use App\Http\Requests\UpdateOnderdeelRequest;
 use App\Models\Onderdeel;
+use App\Models\Relatie;
 use App\Models\RelatieInstrument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,6 +45,7 @@ class OnderdeelController extends Controller
     {
         $onderdeel->load([
             'relaties' => fn ($q) => $q
+                ->select(['soli_relaties.id', 'voornaam', 'tussenvoegsel', 'achternaam'])
                 ->where(function ($q2) {
                     $q2->whereNull('soli_relatie_onderdeel.tot')
                         ->orWhere('soli_relatie_onderdeel.tot', '>=', now()->toDateString());
@@ -57,7 +59,7 @@ class OnderdeelController extends Controller
                     $q2->where('soli_relatie_relatie_type.onderdeel_id', $onderdeel->id)
                         ->orWhereNull('soli_relatie_relatie_type.onderdeel_id');
                 }),
-            'relaties.emails',
+            'relaties.emails:id,relatie_id,email',
         ]);
 
         $instrumentsByRelatie = RelatieInstrument::where('onderdeel_id', $onderdeel->id)
@@ -67,7 +69,17 @@ class OnderdeelController extends Controller
             ->map(fn ($items) => $items->pluck('instrumentSoort.naam')->toArray());
 
         return Inertia::render('admin/onderdelen/show', [
-            'onderdeel' => $onderdeel,
+            'onderdeel' => [
+                ...$onderdeel->only(['id', 'naam', 'afkorting', 'type', 'beschrijving', 'actief', 'beheerd_in_admin']),
+                'relaties' => $onderdeel->relaties->map(fn (Relatie $relatie) => [
+                    'id' => $relatie->id,
+                    'volledige_naam' => $relatie->volledige_naam,
+                    'pivot' => ['functie' => $relatie->pivot->functie],
+                    'types' => $relatie->types->map->only(['id', 'naam'])->values(),
+                    // The copy-emails dialog uses the first address only.
+                    'emails' => $relatie->emails->take(1)->map->only(['email'])->values(),
+                ])->values(),
+            ],
             'instrumentsByRelatie' => $instrumentsByRelatie,
         ]);
     }

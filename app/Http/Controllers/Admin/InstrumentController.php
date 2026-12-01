@@ -27,7 +27,7 @@ class InstrumentController extends Controller
                         ->orWhere('merk', 'like', "%{$search}%");
                 });
             })
-            ->with('huidigeBespeler.relatie')
+            ->with('huidigeBespeler.relatie:id,voornaam,tussenvoegsel,achternaam')
             ->orderBy($sort, $direction)
             ->paginate(25)
             ->withQueryString();
@@ -41,8 +41,8 @@ class InstrumentController extends Controller
     public function show(Instrument $instrument): Response
     {
         $instrument->load([
-            'huidigeBespeler.relatie',
-            'bespelers.relatie',
+            'huidigeBespeler.relatie:id,voornaam,tussenvoegsel,achternaam',
+            'bespelers.relatie:id,voornaam,tussenvoegsel,achternaam',
             'bijzonderheden' => fn ($q) => $q->orderByDesc('datum'),
             'reparaties' => fn ($q) => $q->orderByDesc('datum_in'),
         ]);
