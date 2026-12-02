@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Instrument;
+use App\Models\Relatie;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 
@@ -114,4 +115,28 @@ test('bestuur can view instrumenten', function () {
 test('guest is redirected to login', function () {
     $response = $this->get('/admin/instrumenten');
     $response->assertRedirect('/login');
+});
+
+test('instrument pages send only the name of a bespeler', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $relatie = Relatie::factory()->create(['geboortedatum' => '1980-05-17']);
+    $instrument = Instrument::factory()->inGebruik()->create();
+    $instrument->bespelers()->create(['relatie_id' => $relatie->id, 'van' => now()->subYear()->toDateString()]);
+
+    $expected = [
+        'id' => $relatie->id,
+        'voornaam' => $relatie->voornaam,
+        'tussenvoegsel' => $relatie->tussenvoegsel,
+        'achternaam' => $relatie->achternaam,
+        'volledige_naam' => $relatie->volledige_naam,
+    ];
+
+    $this->actingAs($admin)->get('/admin/instrumenten')
+        ->assertInertia(fn ($page) => $page->where('instrumenten.data.0.huidige_bespeler.relatie', $expected));
+
+    $this->actingAs($admin)->get("/admin/instrumenten/{$instrument->id}")
+        ->assertInertia(fn ($page) => $page
+            ->where('instrument.huidige_bespeler.relatie', $expected)
+            ->where('instrument.bespelers.0.relatie', $expected)
+        );
 });

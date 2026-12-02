@@ -31,15 +31,15 @@ import { ONDERDEEL_TYPES } from '@/constants/onderdeel';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
-import type { EmailRecord, Onderdeel } from '@/types/admin';
+import type { Onderdeel } from '@/types/admin';
 
 type Props = {
-    onderdeel: Onderdeel & {
+    onderdeel: Omit<Onderdeel, 'created_at' | 'updated_at' | 'pivot'> & {
         relaties?: Array<{
             id: number;
             volledige_naam: string;
-            emails?: EmailRecord[];
-            pivot?: { functie: string | null; van: string; tot: string | null };
+            emails?: Array<{ email: string }>;
+            pivot?: { functie: string | null };
             types?: Array<{ id: number; naam: string }>;
         }>;
     };

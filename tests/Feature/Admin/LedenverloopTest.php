@@ -100,6 +100,44 @@ test('left relaties appear in left tab', function () {
     );
 });
 
+test('ledenverloop sends only the fields the page renders', function () {
+    $user = User::factory()->create()->givePermissionTo('ledenverloop.view');
+
+    $lidType = RelatieType::where('naam', 'lid')->first();
+    $onderdeel = Onderdeel::first();
+    $van = now()->subYears(5)->toDateString();
+    $tot = now()->subYear()->toDateString();
+
+    $relatie = Relatie::factory()->create([
+        'geboortedatum' => '1980-05-17',
+        'user_id' => User::factory()->create()->id,
+    ]);
+    $relatie->types()->attach($lidType->id, ['van' => $van, 'tot' => $tot, 'email' => 'functie@example.com']);
+    $relatie->onderdelen()->attach($onderdeel->id, ['van' => $van, 'tot' => $tot, 'functie' => 'Secretaris']);
+    $relatie->relatieSinds()->create(['lid_sinds' => $van, 'lid_tot' => $tot, 'reden_vertrek' => 'Verhuisd']);
+
+    $response = $this->actingAs($user)->get('/admin/ledenverloop');
+
+    $row = [
+        'id' => $relatie->id,
+        'volledige_naam' => $relatie->volledige_naam,
+        'onderdelen' => [['id' => $onderdeel->id, 'naam' => $onderdeel->naam]],
+    ];
+
+    $response->assertOk();
+    $response->assertInertia(fn ($page) => $page
+        ->where('joined.data.0', [...$row, 'lid_datum' => $van])
+        ->where('left.data.0', [...$row, 'lid_datum' => $tot, 'reden_vertrek' => 'Verhuisd'])
+    );
+
+    $body = $response->getContent();
+    expect($body)->not->toContain('geboortedatum')
+        ->not->toContain('1980-05-17')
+        ->not->toContain('user_id')
+        ->not->toContain('functie@example.com')
+        ->not->toContain('Secretaris');
+});
+
 test('donateur type does not appear in ledenverloop', function () {
     $admin = User::factory()->create()->assignRole('admin');
 

@@ -13,11 +13,10 @@ import {
 } from '@/components/ui/dialog';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { useTranslation } from '@/hooks/use-translation';
-import type { EmailRecord } from '@/types/admin';
 
 type RelatieWithEmail = {
     volledige_naam: string;
-    emails?: EmailRecord[];
+    emails?: Array<{ email: string }>;
     types?: Array<{ id: number; naam: string }>;
 };
 

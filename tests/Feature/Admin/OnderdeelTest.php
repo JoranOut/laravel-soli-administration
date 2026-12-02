@@ -2,8 +2,10 @@
 
 use App\Models\Onderdeel;
 use App\Models\Relatie;
+use App\Models\RelatieType;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->seed(RolesAndPermissionsSeeder::class);
@@ -209,12 +211,13 @@ test('afkorting cannot exceed 10 characters', function () {
     $response->assertSessionHasErrors('afkorting');
 });
 
-test('onderdeel show includes emails for relaties', function () {
+test('onderdeel show sends the first email of each relatie', function () {
     $admin = User::factory()->create()->assignRole('admin');
     $onderdeel = Onderdeel::factory()->create();
     $relatie = Relatie::factory()->create();
     $relatie->onderdelen()->attach($onderdeel->id, ['van' => now()->subYear()->toDateString()]);
     $relatie->emails()->create(['email' => 'jan@example.com']);
+    $relatie->emails()->create(['email' => 'jan.tweede@example.com']);
 
     $response = $this->actingAs($admin)->get("/admin/onderdelen/{$onderdeel->id}");
 
@@ -222,8 +225,49 @@ test('onderdeel show includes emails for relaties', function () {
     $response->assertInertia(fn ($page) => $page
         ->component('admin/onderdelen/show')
         ->has('onderdeel.relaties', 1)
-        ->where('onderdeel.relaties.0.emails.0.email', 'jan@example.com')
+        ->where('onderdeel.relaties.0.emails', [['email' => 'jan@example.com']])
     );
+});
+
+test('onderdeel show sends only the fields the page renders', function () {
+    $user = User::factory()->create()->givePermissionTo('onderdelen.view');
+    $onderdeel = Onderdeel::factory()->create();
+    $type = RelatieType::create(['naam' => 'dirigent']);
+    $relatie = Relatie::factory()->create([
+        'geboortedatum' => '1980-05-17',
+        'user_id' => User::factory()->create()->id,
+    ]);
+    $relatie->onderdelen()->attach($onderdeel->id, [
+        'van' => now()->subYear()->toDateString(),
+        'functie' => 'Secretaris',
+    ]);
+    $relatie->types()->attach($type->id, [
+        'van' => now()->subYear()->toDateString(),
+        'email' => 'dirigent@example.com',
+    ]);
+    $relatie->emails()->create(['email' => 'jan@example.com']);
+
+    $response = $this->actingAs($user)->get("/admin/onderdelen/{$onderdeel->id}");
+
+    $response->assertOk();
+    $response->assertInertia(fn ($page) => $page
+        ->where('onderdeel.relaties.0', [
+            'id' => $relatie->id,
+            'volledige_naam' => $relatie->volledige_naam,
+            'pivot' => ['functie' => 'Secretaris'],
+            'types' => [['id' => $type->id, 'naam' => 'dirigent']],
+            'emails' => [['email' => 'jan@example.com']],
+        ])
+        ->has('onderdeel', fn ($onderdeel) => $onderdeel
+            ->hasAll(['id', 'naam', 'afkorting', 'type', 'beschrijving', 'actief', 'beheerd_in_admin', 'relaties'])
+        )
+    );
+
+    $body = $response->getContent();
+    expect($body)->not->toContain('geboortedatum')
+        ->not->toContain('1980-05-17')
+        ->not->toContain('user_id')
+        ->not->toContain('dirigent@example.com');
 });
 
 test('onderdeel show includes emails for relatie with accented name', function () {
@@ -254,7 +298,7 @@ test('guest is redirected to login', function () {
 });
 
 test('onderdelen.view without relaties.view cannot open a relatie', function () {
-    $role = Spatie\Permission\Models\Role::create(['name' => 'onderdeelkijker']);
+    $role = Role::create(['name' => 'onderdeelkijker']);
     $role->givePermissionTo('onderdelen.view');
 
     $user = User::factory()->create()->assignRole($role);
@@ -268,7 +312,7 @@ test('onderdelen.view without relaties.view cannot open a relatie', function () 
 });
 
 test('relaties.view alone does not open someone elses relatie', function () {
-    $role = Spatie\Permission\Models\Role::create(['name' => 'eigenkijker']);
+    $role = Role::create(['name' => 'eigenkijker']);
     $role->givePermissionTo(['onderdelen.view', 'relaties.view']);
 
     $user = User::factory()->create()->assignRole($role);
