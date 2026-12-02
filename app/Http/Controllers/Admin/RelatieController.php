@@ -243,11 +243,21 @@ class RelatieController extends Controller
         $wasActief = $relatie->actief;
         $relatie->update($request->validated());
 
-        // Auto-delete linked user account when relatie is set to inactive
+        $message = __('Relation updated.');
+
+        // Deactivating removes the linked account, but only an ordinary member
+        // account: staff, the caller's own and shared accounts are unlinked.
         if ($wasActief && ! $relatie->actief && $relatie->user_id) {
-            $relatie->user()->delete();
+            $user = $relatie->user;
             $relatie->user_id = null;
             $relatie->save();
+
+            if ($this->mayDeleteOnDeactivation($user)) {
+                $user->delete();
+            } else {
+                app(DerivedRoleSyncService::class)->syncUser($user->load('roles'));
+                $message = __('Relation updated. The linked user account was disconnected, not deleted.');
+            }
         }
 
         // Reactivating brings the relatie's types back into scope
@@ -257,7 +267,19 @@ class RelatieController extends Controller
 
         return redirect()
             ->back()
-            ->with('success', __('Relation updated.'));
+            ->with('success', $message);
+    }
+
+    /**
+     * Never-managed roles are hand-granted staff access: such an account goes
+     * through destroyAccount or the users page, where the last-admin and
+     * self-delete guards live, never as a side effect of relaties.edit.
+     */
+    private function mayDeleteOnDeactivation(User $user): bool
+    {
+        return $user->id !== auth()->id()
+            && ! $user->hasAnyRole(DerivedRoleSyncService::NEVER_MANAGED)
+            && ! $user->relaties()->exists();
     }
 
     public function destroy(Relatie $relatie): RedirectResponse

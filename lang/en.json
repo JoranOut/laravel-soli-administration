@@ -615,5 +615,7 @@
     "You cannot delete your own account.": "You cannot delete your own account.",
 
     "Top 5": "Top 5",
-    "All :count places": "All :count places"
+    "All :count places": "All :count places",
+    "Changing a login email requires permission to manage user accounts.": "Changing a login email requires permission to manage user accounts.",
+    "Relation updated. The linked user account was disconnected, not deleted.": "Relation updated. The linked user account was disconnected, not deleted."
 }
