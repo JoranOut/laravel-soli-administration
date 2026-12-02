@@ -561,6 +561,8 @@
     ":client is requesting access to your account. You only need to approve this once.": ":client vraagt toegang tot je account. Je hoeft dit maar één keer goed te keuren.",
     "Authorize": "Toestaan",
     "Deny": "Weigeren",
+    "Log out of Soli?": "Uitloggen bij Soli?",
+    "A Soli website asked to log you out. This logs you out of your Soli account.": "Een Soli-website vraagt je uit te loggen. Je wordt dan uitgelogd bij je Soli-account.",
     "This application will access:": "Deze applicatie krijgt toegang tot:",
     "Your name": "Je naam",
     "Your email address": "Je e-mailadres",

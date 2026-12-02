@@ -558,6 +558,8 @@
     ":client is requesting access to your account. You only need to approve this once.": ":client is requesting access to your account. You only need to approve this once.",
     "Authorize": "Authorize",
     "Deny": "Deny",
+    "Log out of Soli?": "Log out of Soli?",
+    "A Soli website asked to log you out. This logs you out of your Soli account.": "A Soli website asked to log you out. This logs you out of your Soli account.",
     "This application will access:": "This application will access:",
     "Your name": "Your name",
     "Your email address": "Your email address",

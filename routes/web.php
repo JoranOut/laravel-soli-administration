@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\OidcLogoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
@@ -26,23 +27,9 @@ Route::post('locale/{locale}', function (string $locale) {
 })->middleware('auth')->name('locale.switch');
 
 Route::get('/oauth/logout', function (\Illuminate\Http\Request $request) {
-    $redirectUri = $request->query('redirect_uri');
-
-    auth()->guard('web')->logout();
-
-    $request->session()->invalidate();
-    $request->session()->regenerateToken();
-
-    if ($redirectUri && filter_var($redirectUri, FILTER_VALIDATE_URL)) {
-        $host = parse_url($redirectUri, PHP_URL_HOST);
-
-        if ($host === 'soli.nl' || str_ends_with($host, '.soli.nl')) {
-            return redirect($redirectUri);
-        }
-    }
-
-    return redirect('/');
+    return app(OidcLogoutController::class)->show($request);
 })->name('oauth.logout');
+Route::post('/oauth/logout', [OidcLogoutController::class, 'store'])->name('oauth.logout.store');
 
 require __DIR__.'/settings.php';
 require __DIR__.'/admin.php';
