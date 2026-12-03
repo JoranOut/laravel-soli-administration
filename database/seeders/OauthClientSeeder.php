@@ -3,13 +3,18 @@
 namespace Database\Seeders;
 
 use App\Models\OauthClientSetting;
+use Database\Seeders\Concerns\RefusesProduction;
 use Illuminate\Database\Seeder;
 use Laravel\Passport\Client;
 
 class OauthClientSeeder extends Seeder
 {
+    use RefusesProduction;
+
     public function run(): void
     {
+        $this->refuseInProduction();
+
         $this->seedWebsiteClient();
         $this->seedMuziekClient();
     }

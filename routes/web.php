@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\OidcLogoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\PasswordResetLinkController;
 
 Route::get('/', function () {
     return redirect()->route(auth()->check() ? 'dashboard' : 'login');
@@ -25,6 +26,11 @@ Route::post('locale/{locale}', function (string $locale) {
 
     return back();
 })->middleware('auth')->name('locale.switch');
+
+// Replaces Fortify's unthrottled route of the same name; app routes load after package routes.
+Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
+    ->middleware(['guest:'.config('fortify.guard'), 'throttle:password-reset-link'])
+    ->name('password.email');
 
 Route::get('/oauth/logout', function (\Illuminate\Http\Request $request) {
     return app(OidcLogoutController::class)->show($request);

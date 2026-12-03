@@ -6,15 +6,20 @@ use App\Models\Relatie;
 use App\Models\RelatieType;
 use App\Models\User;
 use App\Services\DerivedRoleSyncService;
+use Database\Seeders\Concerns\RefusesProduction;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    use RefusesProduction;
+
     /**
      * Seed the application's database.
      */
     public function run(): void
     {
+        $this->refuseInProduction();
+
         $this->call(RolesAndPermissionsSeeder::class);
 
         User::factory()->create([

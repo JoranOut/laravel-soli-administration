@@ -13,12 +13,15 @@ use App\Models\RelatieInstrument;
 use App\Models\RelatieType;
 use App\Models\Telefoon;
 use App\Models\User;
+use Database\Seeders\Concerns\RefusesProduction;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class SampleDataSeeder extends Seeder
 {
+    use RefusesProduction;
+
     private array $usedEmails = [];
 
     private function generateEmail(string $voornaam, string $achternaam): string
@@ -37,6 +40,8 @@ class SampleDataSeeder extends Seeder
 
     public function run(): void
     {
+        $this->refuseInProduction();
+
         $lidType = RelatieType::where('naam', 'lid')->first();
         $donateurType = RelatieType::where('naam', 'donateur')->first();
         $docentType = RelatieType::where('naam', 'docent')->first();

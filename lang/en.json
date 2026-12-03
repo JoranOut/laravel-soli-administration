@@ -619,5 +619,6 @@
     "Top 5": "Top 5",
     "All :count places": "All :count places",
     "Changing a login email requires permission to manage user accounts.": "Changing a login email requires permission to manage user accounts.",
-    "Relation updated. The linked user account was disconnected, not deleted.": "Relation updated. The linked user account was disconnected, not deleted."
+    "Relation updated. The linked user account was disconnected, not deleted.": "Relation updated. The linked user account was disconnected, not deleted.",
+    "If an account exists for this email address, we have emailed a password reset link.": "If an account exists for this email address, we have emailed a password reset link."
 }
