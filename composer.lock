@@ -1770,16 +1770,16 @@
         },
         {
             "name": "laravel/framework",
-            "version": "v13.45.0",
+            "version": "v13.46.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/framework.git",
-                "reference": "d511e1f6376ba37d2de4bd30cefc4acbd1b800ea"
+                "reference": "7129f8a374a0fa604800440050edb827a3d9113e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/framework/zipball/d511e1f6376ba37d2de4bd30cefc4acbd1b800ea",
-                "reference": "d511e1f6376ba37d2de4bd30cefc4acbd1b800ea",
+                "url": "https://api.github.com/repos/laravel/framework/zipball/7129f8a374a0fa604800440050edb827a3d9113e",
+                "reference": "7129f8a374a0fa604800440050edb827a3d9113e",
                 "shasum": ""
             },
             "require": {
@@ -1979,7 +1979,6 @@
                     ]
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -1999,8 +1998,8 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-01T17:10:21+00:00",
-            "published-time": "2026-12-01T17:10:33+00:00"
+            "time": "2026-12-08T15:33:02+00:00",
+            "published-time": "2026-12-08T15:33:14+00:00"
         },
         {
             "name": "laravel/passkeys",
@@ -2403,16 +2402,16 @@
         },
         {
             "name": "lcobucci/jwt",
-            "version": "5.6.0",
+            "version": "5.6.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/lcobucci/jwt.git",
-                "reference": "bb3e9f21e4196e8afc41def81ef649c164bca25e"
+                "reference": "5e82acfd2b5944dd9a43c59690fb3dc3563d1c87"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/lcobucci/jwt/zipball/bb3e9f21e4196e8afc41def81ef649c164bca25e",
-                "reference": "bb3e9f21e4196e8afc41def81ef649c164bca25e",
+                "url": "https://api.github.com/repos/lcobucci/jwt/zipball/5e82acfd2b5944dd9a43c59690fb3dc3563d1c87",
+                "reference": "5e82acfd2b5944dd9a43c59690fb3dc3563d1c87",
                 "shasum": ""
             },
             "require": {
@@ -2460,7 +2459,7 @@
             ],
             "support": {
                 "issues": "https://github.com/lcobucci/jwt/issues",
-                "source": "https://github.com/lcobucci/jwt/tree/5.6.0"
+                "source": "https://github.com/lcobucci/jwt/tree/5.6.2"
             },
             "funding": [
                 {
@@ -2472,8 +2471,8 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2025-10-17T11:30:53+00:00",
-            "published-time": "2025-10-17T11:32:06+00:00"
+            "time": "2026-11-19T17:12:02+00:00",
+            "published-time": "2026-11-19T19:43:04+00:00"
         },
         {
             "name": "league/commonmark",
@@ -2537,9 +2536,9 @@
             ],
             "authors": [
                 {
-                    "name": "Colin O'Dell",
                     "email": "colinodell@gmail.com",
                     "homepage": "https://www.colinodell.com",
+                    "name": "Colin O'Dell",
                     "role": "Lead Developer"
                 }
             ],
@@ -2564,20 +2563,20 @@
             },
             "funding": [
                 {
-                    "url": "https://www.colinodell.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://www.colinodell.com/sponsor"
                 },
                 {
-                    "url": "https://www.paypal.me/colinpodell/10.00",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://www.paypal.me/colinpodell/10.00"
                 },
                 {
-                    "url": "https://github.com/colinodell",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/colinodell"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/league/commonmark",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/league/commonmark"
                 }
             ],
             "time": "2026-12-01T12:13:14+00:00",
@@ -5767,12 +5766,12 @@
             },
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\Console\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\Console\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -5780,12 +5779,12 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Eases the creation of beautiful and testable command line interfaces",
@@ -5801,20 +5800,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-11-24T15:59:55+00:00",
@@ -5839,12 +5838,12 @@
             },
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\CssSelector\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\CssSelector\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -5852,16 +5851,16 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Jean-François Simon",
-                    "email": "jeanfrancois.simon@sensiolabs.com"
+                    "email": "jeanfrancois.simon@sensiolabs.com",
+                    "name": "Jean-François Simon"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Converts CSS selectors to XPath expressions",
@@ -5871,20 +5870,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-10-18T14:56:39+00:00",
@@ -5997,12 +5996,12 @@
             ],
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\ErrorHandler\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\ErrorHandler\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -6010,12 +6009,12 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Provides tools to manage errors and ease debugging PHP code",
@@ -6025,20 +6024,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-10-25T14:40:25+00:00",
@@ -6084,12 +6083,12 @@
             },
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\EventDispatcher\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\EventDispatcher\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -6097,12 +6096,12 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Provides tools that allow your application components to communicate with each other by dispatching events and listening to them",
@@ -6112,20 +6111,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-08-21T17:47:34+00:00",
@@ -6234,12 +6233,12 @@
             },
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\Finder\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\Finder\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -6247,12 +6246,12 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Finds files and directories via an intuitive fluent interface",
@@ -6262,20 +6261,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-11-24T15:06:41+00:00",
@@ -6316,12 +6315,12 @@
             },
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\HttpFoundation\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\HttpFoundation\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -6329,12 +6328,12 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Defines an object-oriented layer for the HTTP specification",
@@ -6344,20 +6343,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-11-24T18:01:43+00:00",
@@ -6427,12 +6426,12 @@
             },
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\HttpKernel\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\HttpKernel\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -6440,12 +6439,12 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Provides a structured process for converting a Request into a Response",
@@ -6455,20 +6454,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-11-25T09:27:11+00:00",
@@ -6508,12 +6507,12 @@
             },
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\Mailer\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\Mailer\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -6521,12 +6520,12 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Helps sending emails",
@@ -6536,20 +6535,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-11-24T18:01:43+00:00",
@@ -6591,12 +6590,12 @@
             },
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\Mime\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\Mime\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -6604,12 +6603,12 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Allows manipulating MIME messages",
@@ -6623,20 +6622,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-11-24T16:43:41+00:00",
@@ -7746,12 +7745,12 @@
             },
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\Process\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\Process\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -7759,12 +7758,12 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Executes commands in sub-processes",
@@ -7774,20 +7773,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-11-23T09:20:57+00:00",
@@ -8089,12 +8088,12 @@
             },
             "type": "library",
             "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\Routing\\": ""
-                },
                 "exclude-from-classmap": [
                     "/Tests/"
-                ]
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\Routing\\": ""
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -8102,12 +8101,12 @@
             ],
             "authors": [
                 {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
+                    "email": "fabien@symfony.com",
+                    "name": "Fabien Potencier"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Maps an HTTP request to a set of configuration variables",
@@ -8123,20 +8122,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-11-24T18:01:43+00:00",
@@ -8797,15 +8796,15 @@
             ],
             "type": "library",
             "autoload": {
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ],
                 "files": [
                     "Resources/functions/dump.php"
                 ],
                 "psr-4": {
                     "Symfony\\Component\\VarDumper\\": ""
-                },
-                "exclude-from-classmap": [
-                    "/Tests/"
-                ]
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -8813,12 +8812,12 @@
             ],
             "authors": [
                 {
-                    "name": "Nicolas Grekas",
-                    "email": "p@tchwork.com"
+                    "email": "p@tchwork.com",
+                    "name": "Nicolas Grekas"
                 },
                 {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
+                    "homepage": "https://symfony.com/contributors",
+                    "name": "Symfony Community"
                 }
             ],
             "description": "Provides mechanisms for walking through any arbitrary PHP variable",
@@ -8832,20 +8831,20 @@
             },
             "funding": [
                 {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
+                    "type": "custom",
+                    "url": "https://symfony.com/sponsor"
                 },
                 {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/fabpot"
                 },
                 {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
+                    "type": "github",
+                    "url": "https://github.com/nicolas-grekas"
                 },
                 {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
+                    "type": "tidelift",
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony"
                 }
             ],
             "time": "2026-11-12T10:29:11+00:00",
