@@ -12,7 +12,7 @@
         "php": "^8.2",
         "google/apiclient": "^2.18",
         "inertiajs/inertia-laravel": "^3.0",
-        "jeremy379/laravel-openid-connect": "^3.1",
+        "jeremy379/laravel-openid-connect": "^4.0",
         "laravel/fortify": "^1.30",
         "laravel/framework": "^13.0",
         "laravel/passport": "^13.0",
