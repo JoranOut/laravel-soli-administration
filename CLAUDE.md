@@ -348,6 +348,15 @@ Renovate bumps the patch on its own (`github-tags` on `php/php-src`, after the u
 
 The server is patched by hand, and `laravel-soli-music-library` runs on the same server with the same PHP, so keep both pins equal. The deploy refuses to start, before the backup, when the CLI or the FPM of the CLI's minor is older than the pin, or when that FPM service is not active. A newer patch or minor passes. After a Renovate PHP bump merges, the next deploy fails until you run `apt upgrade 'php8.4-*'` on the server. Distro PHP (Ubuntu's own `php8.3`) backports security fixes without raising the patch number and would never pass this gate; the server has to use a package source that ships upstream patch releases, such as the ondrej PPA.
 
+### Security release not yet on Packagist
+
+Packagist is the source for every Composer package. Sometimes a security release is tagged on GitHub but `composer update` cannot find it yet, because Packagist or its CDN lags behind. If production must not wait:
+
+1. In one PR, add the package's GitHub repository to `repositories` in `composer.json` (`{"type": "vcs", "url": "https://github.com/<vendor>/<package>"}`) and update the package.
+2. At the same time, open a second PR on top of the first that removes the entry again. Merge it as soon as `composer update` resolves the release from Packagist, so the repo is back on Packagist alone.
+
+Never get around the stuck release by ignoring the advisory.
+
 ### Config
 
 - Fortify: registration disabled, 2FA not enabled
