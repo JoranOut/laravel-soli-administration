@@ -55,6 +55,9 @@ jobs:
       - name: Install Node Dependencies
         run: npm ci
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
       - name: Install Dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
 
@@ -76,5 +79,14 @@ jobs:
       - name: Build Assets
         run: npm run build
 
+      # Feature and browser tests; the browser suite loads the assets built above.
       - name: Tests
         run: ./vendor/bin/pest
+
+      - name: Upload browser test screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-screenshots
+          path: tests/Browser/Screenshots
+          if-no-files-found: ignore

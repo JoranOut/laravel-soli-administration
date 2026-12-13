@@ -192,6 +192,20 @@ When passing `t` down to a sub-component, type the prop as the exported `Transla
 
 Pest v4. `beforeEach` seeds permissions + `$this->withoutVite()`. Every route: 200 (authorized), 403 (unauthorized), 302 (guest). Tests in `tests/Feature/`.
 
+### Browser tests
+
+`tests/Browser/` runs real Chromium through `pestphp/pest-plugin-browser` and Playwright. The app runs in the test process, so `actingAs()` and `RefreshDatabase` work as in feature tests. The pages load the built assets, so build first:
+
+```bash
+npx playwright install chromium   # once per machine
+npm run build                     # after every frontend change
+./vendor/bin/pest --testsuite=Browser
+```
+
+Run it on the host, where Playwright installed Chromium, and point it at the Sail MySQL with `DB_HOST=127.0.0.1 DB_DATABASE=<own database>`. A failure saves a screenshot to `tests/Browser/Screenshots/` (gitignored; CI uploads it as an artifact).
+
+For mobile layout, `visitOnPhone($url)` opens a 375px touch viewport and `expect($page)->toFitViewportWidth()` fails when a visible button, link or form control ends past the right edge, or the document scrolls sideways. It measures element rects, because `overflow-x-hidden` on the app content clips overflow without making the document scroll. Controls inside an `overflow-x: auto` container (table wrappers, the tab bar) count by that container's edge. See `tests/Browser/PhoneLayoutTest.php`.
+
 ---
 
 ## Migrations
