@@ -111,7 +111,7 @@ export default function RelatieShow({
                     </AlertDescription>
                 </Alert>
 
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h2 className="text-2xl font-bold">
                             {relatie.volledige_naam}
@@ -126,7 +126,7 @@ export default function RelatieShow({
                                 value={String(relatie.id)}
                                 onValueChange={handleRelatieSwitched}
                             >
-                                <SelectTrigger className="w-[220px]">
+                                <SelectTrigger className="min-w-0 flex-1 sm:w-[220px] sm:flex-none">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
