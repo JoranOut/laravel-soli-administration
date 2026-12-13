@@ -287,6 +287,8 @@
     "No items found.": "Geen items gevonden.",
 
     ":from–:to of :total results": ":from–:to van :total resultaten",
+    "Page :current of :last": "Pagina :current van :last",
+    "Pagination": "Paginering",
     "present": "heden",
     "No results found.": "Geen resultaten gevonden.",
 
