@@ -33,6 +33,7 @@ import {
     ChartLegendContent,
 } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
@@ -134,6 +135,7 @@ export default function Dashboard({
     age_distribution,
 }: Props) {
     const { t } = useTranslation();
+    const isMobile = useIsMobile();
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
@@ -376,7 +378,7 @@ export default function Dashboard({
                     </Card>
                 )}
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     {statCards.map((stat) => (
                         <Card key={stat.title}>
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -471,7 +473,7 @@ export default function Dashboard({
                                     <ChartLegend
                                         content={
                                             <ChartLegendContent
-                                                className="flex-wrap"
+                                                className="max-h-20 flex-wrap justify-start gap-x-3 gap-y-1 overflow-y-auto sm:max-h-none sm:justify-center sm:gap-4 sm:overflow-visible"
                                                 activeKey={activeKey}
                                                 onToggle={(key) =>
                                                     setActiveKey((prev) =>
@@ -690,54 +692,108 @@ export default function Dashboard({
                                         color: 'var(--chart-4)',
                                     },
                                 }}
-                                className="aspect-auto h-[300px] w-full"
+                                className="aspect-auto w-full"
+                                style={{
+                                    height: isMobile
+                                        ? `${instrument_stats.length * 28 + 60}px`
+                                        : '300px',
+                                }}
                             >
-                                <BarChart
-                                    data={instrument_stats}
-                                    barCategoryGap="20%"
-                                    barGap={-30}
-                                    margin={{
-                                        top: 0,
-                                        right: 10,
-                                        left: 0,
-                                        bottom: 0,
-                                    }}
-                                >
-                                    <CartesianGrid vertical={false} />
-                                    <XAxis
-                                        dataKey="naam"
-                                        tickLine={false}
-                                        axisLine={false}
-                                        tickMargin={8}
-                                        interval={0}
-                                        angle={-45}
-                                        textAnchor="end"
-                                        height={80}
-                                    />
-                                    <YAxis
-                                        tickLine={false}
-                                        axisLine={false}
-                                        allowDecimals={false}
-                                    />
-                                    <ChartTooltip
-                                        content={<ChartTooltipContent />}
-                                    />
-                                    <ChartLegend
-                                        content={<ChartLegendContent />}
-                                    />
-                                    <Bar
-                                        dataKey="total"
-                                        fill="var(--chart-3)"
-                                        radius={[4, 4, 0, 0]}
-                                        barSize={30}
-                                    />
-                                    <Bar
-                                        dataKey="over_60"
-                                        fill="var(--chart-4)"
-                                        radius={[4, 4, 0, 0]}
-                                        barSize={30}
-                                    />
-                                </BarChart>
+                                {isMobile ? (
+                                    <BarChart
+                                        data={instrument_stats}
+                                        layout="vertical"
+                                        barGap={-14}
+                                        margin={{
+                                            top: 0,
+                                            right: 10,
+                                            left: 0,
+                                            bottom: 0,
+                                        }}
+                                    >
+                                        <CartesianGrid horizontal={false} />
+                                        <YAxis
+                                            dataKey="naam"
+                                            type="category"
+                                            tickLine={false}
+                                            axisLine={false}
+                                            tickMargin={8}
+                                            interval={0}
+                                            width={110}
+                                        />
+                                        <XAxis
+                                            type="number"
+                                            tickLine={false}
+                                            axisLine={false}
+                                            allowDecimals={false}
+                                        />
+                                        <ChartTooltip
+                                            content={<ChartTooltipContent />}
+                                        />
+                                        <ChartLegend
+                                            content={<ChartLegendContent />}
+                                        />
+                                        <Bar
+                                            dataKey="total"
+                                            fill="var(--chart-3)"
+                                            radius={[0, 4, 4, 0]}
+                                            barSize={14}
+                                        />
+                                        <Bar
+                                            dataKey="over_60"
+                                            fill="var(--chart-4)"
+                                            radius={[0, 4, 4, 0]}
+                                            barSize={14}
+                                        />
+                                    </BarChart>
+                                ) : (
+                                    <BarChart
+                                        data={instrument_stats}
+                                        barCategoryGap="20%"
+                                        barGap={-30}
+                                        margin={{
+                                            top: 0,
+                                            right: 10,
+                                            left: 0,
+                                            bottom: 0,
+                                        }}
+                                    >
+                                        <CartesianGrid vertical={false} />
+                                        <XAxis
+                                            dataKey="naam"
+                                            tickLine={false}
+                                            axisLine={false}
+                                            tickMargin={8}
+                                            interval={0}
+                                            angle={-45}
+                                            textAnchor="end"
+                                            height={80}
+                                        />
+                                        <YAxis
+                                            tickLine={false}
+                                            axisLine={false}
+                                            allowDecimals={false}
+                                        />
+                                        <ChartTooltip
+                                            content={<ChartTooltipContent />}
+                                        />
+                                        <ChartLegend
+                                            content={<ChartLegendContent />}
+                                        />
+                                        <Bar
+                                            dataKey="total"
+                                            fill="var(--chart-3)"
+                                            radius={[4, 4, 0, 0]}
+                                            barSize={30}
+                                        />
+                                        <Bar
+                                            dataKey="over_60"
+                                            fill="var(--chart-4)"
+                                            radius={[4, 4, 0, 0]}
+                                            barSize={30}
+                                        />
+                                    </BarChart>
+                                )}
                             </ChartContainer>
                         </CardContent>
                     </Card>
