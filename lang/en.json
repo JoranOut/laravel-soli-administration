@@ -146,6 +146,7 @@
     "Search...": "Search...",
     "All types": "All types",
     "Show inactive": "Show inactive",
+    "Filters": "Filters",
     "No.": "No.",
     "Types": "Types",
     "Active": "Active",
@@ -284,6 +285,8 @@
     "No items found.": "No items found.",
 
     ":from–:to of :total results": ":from–:to of :total results",
+    "Page :current of :last": "Page :current of :last",
+    "Pagination": "Pagination",
     "present": "present",
     "No results found.": "No results found.",
 
@@ -620,5 +623,6 @@
     "All :count places": "All :count places",
     "Changing a login email requires permission to manage user accounts.": "Changing a login email requires permission to manage user accounts.",
     "Relation updated. The linked user account was disconnected, not deleted.": "Relation updated. The linked user account was disconnected, not deleted.",
-    "If an account exists for this email address, we have emailed a password reset link.": "If an account exists for this email address, we have emailed a password reset link."
+    "If an account exists for this email address, we have emailed a password reset link.": "If an account exists for this email address, we have emailed a password reset link.",
+    "Choose a tab": "Choose a tab"
 }
