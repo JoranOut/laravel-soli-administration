@@ -38,7 +38,14 @@ export default function InstrumentSoortenIndex({ instrumentSoorten }: Props) {
     ];
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                {
+                    title: t('Instrument types'),
+                    href: '/admin/instrumentsoorten',
+                },
+            ]}
+        >
             <Head title={t('Instrument types')} />
             <div className="space-y-4 p-4">
                 <Alert>

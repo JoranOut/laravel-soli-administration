@@ -8,8 +8,11 @@ import {
     BreadcrumbPage,
     BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { cn } from '@/lib/utils';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
+// On a phone only the parent and the current page are shown. Long titles are
+// truncated, the current page first, so the trail stays on one line.
 export function Breadcrumbs({
     breadcrumbs,
 }: {
@@ -18,26 +21,49 @@ export function Breadcrumbs({
     return (
         <>
             {breadcrumbs.length > 0 && (
-                <Breadcrumb>
-                    <BreadcrumbList>
+                <Breadcrumb className="min-w-0">
+                    <BreadcrumbList className="flex-nowrap">
                         {breadcrumbs.map((item, index) => {
                             const isLast = index === breadcrumbs.length - 1;
+                            const hiddenOnPhone =
+                                index < breadcrumbs.length - 2;
                             return (
                                 <Fragment key={index}>
-                                    <BreadcrumbItem>
+                                    <BreadcrumbItem
+                                        className={cn(
+                                            isLast
+                                                ? 'min-w-0'
+                                                : 'max-w-[40%] shrink-0',
+                                            hiddenOnPhone &&
+                                                'hidden sm:inline-flex',
+                                        )}
+                                    >
                                         {isLast ? (
-                                            <BreadcrumbPage>
+                                            <BreadcrumbPage
+                                                className="truncate"
+                                                title={item.title}
+                                            >
                                                 {item.title}
                                             </BreadcrumbPage>
                                         ) : (
-                                            <BreadcrumbLink asChild>
+                                            <BreadcrumbLink
+                                                asChild
+                                                className="truncate"
+                                            >
                                                 <Link href={item.href}>
                                                     {item.title}
                                                 </Link>
                                             </BreadcrumbLink>
                                         )}
                                     </BreadcrumbItem>
-                                    {!isLast && <BreadcrumbSeparator />}
+                                    {!isLast && (
+                                        <BreadcrumbSeparator
+                                            className={cn(
+                                                hiddenOnPhone &&
+                                                    'hidden sm:block',
+                                            )}
+                                        />
+                                    )}
                                 </Fragment>
                             );
                         })}

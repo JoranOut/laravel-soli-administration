@@ -87,7 +87,17 @@ export default function RelatieShow({
     ];
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                ...(seesAllRelaties
+                    ? [{ title: t('Relations'), href: '/admin/relaties' }]
+                    : []),
+                {
+                    title: relatie.volledige_naam,
+                    href: `/admin/relaties/${relatie.id}`,
+                },
+            ]}
+        >
             <Head title={relatie.volledige_naam} />
             <div className="space-y-6 p-4">
                 {seesAllRelaties && (

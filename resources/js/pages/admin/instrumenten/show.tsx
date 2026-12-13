@@ -320,7 +320,15 @@ export default function InstrumentShow({ instrument, relaties }: Props) {
     const { t } = useTranslation();
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                { title: t('Instruments'), href: '/admin/instrumenten' },
+                {
+                    title: `${t('Instrument')} ${instrument.nummer}`,
+                    href: `/admin/instrumenten/${instrument.id}`,
+                },
+            ]}
+        >
             <Head title={`${t('Instrument')} ${instrument.nummer}`} />
             <div className="space-y-6 p-4">
                 <Button variant="ghost" size="sm" asChild>

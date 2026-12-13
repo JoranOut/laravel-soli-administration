@@ -20,7 +20,7 @@ export default function Contact({ bestuur, contactpersonen }: Props) {
     const { t } = useTranslation();
 
     return (
-        <AppLayout>
+        <AppLayout breadcrumbs={[{ title: t('Contact'), href: '/contact' }]}>
             <Head title={t('Contact')} />
             <div className="space-y-6 p-4">
                 <h2 className="text-2xl font-bold">{t('Contact')}</h2>

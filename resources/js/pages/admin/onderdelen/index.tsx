@@ -111,7 +111,9 @@ export default function OnderdelenIndex({ onderdelen, filters }: Props) {
     };
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[{ title: t('Sections'), href: '/admin/onderdelen' }]}
+        >
             <Head title={t('Sections')} />
             <div className="space-y-4 p-4">
                 <div className="flex items-center justify-between">
