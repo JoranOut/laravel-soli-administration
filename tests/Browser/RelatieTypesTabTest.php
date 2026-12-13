@@ -37,7 +37,10 @@ function typeRowOverflow($page): array
 
 test('a type row with function, email and dates fits a phone screen', function () {
     $page = visitOnPhone("/admin/relaties/{$this->relatie->id}");
-    $page->click('Types')->assertSee('Voorzitter')->assertNoJavaScriptErrors();
+    $page->click('button[role="combobox"]')
+        ->click('[role="option"]:has-text("'.__('Types').'")')
+        ->assertSee('Voorzitter')
+        ->assertNoJavaScriptErrors();
 
     expect($page)->toFitViewportWidth();
     expect(typeRowOverflow($page))->toBeEmpty();
@@ -45,7 +48,9 @@ test('a type row with function, email and dates fits a phone screen', function (
 
 test('a type row keeps its desktop layout', function () {
     $page = visit("/admin/relaties/{$this->relatie->id}")->resize(1280, 900);
-    $page->click('Types')->assertSee('Voorzitter')->assertNoJavaScriptErrors();
+    $page->click('nav[aria-label="Tabs"] button:has-text("'.__('Types').'")')
+        ->assertSee('Voorzitter')
+        ->assertNoJavaScriptErrors();
 
     expect($page)->toFitViewportWidth();
     expect(typeRowOverflow($page))->toBeEmpty();
