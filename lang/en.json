@@ -284,6 +284,8 @@
     "No items found.": "No items found.",
 
     ":from–:to of :total results": ":from–:to of :total results",
+    "Page :current of :last": "Page :current of :last",
+    "Pagination": "Pagination",
     "present": "present",
     "No results found.": "No results found.",
 
