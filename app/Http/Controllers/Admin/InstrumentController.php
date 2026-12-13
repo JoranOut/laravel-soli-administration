@@ -34,7 +34,7 @@ class InstrumentController extends Controller
 
         return Inertia::render('admin/instrumenten/index', [
             'instrumenten' => $instrumenten,
-            'filters' => $request->only(['search', 'status', 'sort', 'direction']),
+            'filters' => (object) $request->only(['search', 'status', 'sort', 'direction']),
         ]);
     }
 

@@ -55,7 +55,7 @@ class RelatieController extends Controller
 
         return Inertia::render('admin/relaties/index', [
             'relaties' => $relaties,
-            'filters' => $request->only(['search', 'type', 'show_inactive', 'sort', 'direction']),
+            'filters' => (object) $request->only(['search', 'type', 'show_inactive', 'sort', 'direction']),
             'relatieTypes' => RelatieType::all(),
         ]);
     }
