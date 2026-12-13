@@ -416,34 +416,36 @@ export default function RelatieTypesTab({
                         {relatie.types.map((type) => (
                             <div
                                 key={`${type.id}-${type.pivot?.van}`}
-                                className="flex items-center justify-between rounded-md border p-3"
+                                className="flex items-start justify-between gap-3 rounded-md border p-3 sm:items-center"
                             >
-                                <div className="flex items-center gap-3">
-                                    <Badge variant="secondary">
-                                        {type.naam}
-                                    </Badge>
-                                    {type.pivot?.onderdeel_id && (
-                                        <Badge variant="outline">
-                                            {
-                                                onderdelen.find(
-                                                    (o) =>
-                                                        o.id ===
-                                                        type.pivot!
-                                                            .onderdeel_id,
-                                                )?.naam
-                                            }
+                                <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 sm:contents">
+                                        <Badge variant="secondary">
+                                            {type.naam}
                                         </Badge>
-                                    )}
-                                    {type.pivot?.functie && (
-                                        <span className="text-sm text-muted-foreground">
-                                            {type.pivot.functie}
-                                        </span>
-                                    )}
-                                    {type.pivot?.email && (
-                                        <span className="text-sm text-muted-foreground">
-                                            {type.pivot.email}
-                                        </span>
-                                    )}
+                                        {type.pivot?.onderdeel_id && (
+                                            <Badge variant="outline">
+                                                {
+                                                    onderdelen.find(
+                                                        (o) =>
+                                                            o.id ===
+                                                            type.pivot!
+                                                                .onderdeel_id,
+                                                    )?.naam
+                                                }
+                                            </Badge>
+                                        )}
+                                        {type.pivot?.functie && (
+                                            <span className="text-sm text-muted-foreground">
+                                                {type.pivot.functie}
+                                            </span>
+                                        )}
+                                        {type.pivot?.email && (
+                                            <span className="min-w-0 text-sm wrap-anywhere text-muted-foreground">
+                                                {type.pivot.email}
+                                            </span>
+                                        )}
+                                    </div>
                                     {type.pivot && (
                                         <DateRangeDisplay
                                             van={type.pivot.van}

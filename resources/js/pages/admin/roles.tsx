@@ -1,7 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
@@ -20,6 +28,9 @@ export default function Roles({
     permissions: string[];
 }) {
     const { t } = useTranslation();
+    const [selectedRoleId, setSelectedRoleId] = useState(roles[0]?.id);
+    const selectedRole =
+        roles.find((role) => role.id === selectedRoleId) ?? roles[0];
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
@@ -57,7 +68,7 @@ export default function Roles({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={t('Roles & permissions')} />
 
-            <div className="space-y-6 p-4">
+            <div className="@container space-y-6 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <Heading
                         title={t('Permission matrix')}
@@ -71,7 +82,69 @@ export default function Roles({
                     </Button>
                 </div>
 
-                <div className="overflow-x-auto">
+                {selectedRole && (
+                    <div className="space-y-4 @2xl:hidden">
+                        <Select
+                            value={String(selectedRole.id)}
+                            onValueChange={(value) =>
+                                setSelectedRoleId(Number(value))
+                            }
+                        >
+                            <SelectTrigger
+                                aria-label={t('Role')}
+                                className="h-11 w-full capitalize data-[size=default]:h-11"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {roles.map((role) => (
+                                    <SelectItem
+                                        key={role.id}
+                                        value={String(role.id)}
+                                        className="min-h-11 capitalize"
+                                    >
+                                        {role.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+
+                        {Object.entries(groupedPermissions).map(
+                            ([resource, perms]) => (
+                                <section key={resource}>
+                                    <h3 className="pt-2 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                                        {resource}
+                                    </h3>
+                                    <ul className="divide-y border-y">
+                                        {perms.map((permission) => (
+                                            <li key={permission}>
+                                                <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-2">
+                                                    <span className="font-mono text-xs break-all">
+                                                        {permission}
+                                                    </span>
+                                                    <Checkbox
+                                                        className="size-5"
+                                                        checked={selectedRole.permissions.includes(
+                                                            permission,
+                                                        )}
+                                                        onCheckedChange={() =>
+                                                            togglePermission(
+                                                                selectedRole,
+                                                                permission,
+                                                            )
+                                                        }
+                                                    />
+                                                </label>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            ),
+                        )}
+                    </div>
+                )}
+
+                <div className="hidden overflow-x-auto @2xl:block">
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="border-b">

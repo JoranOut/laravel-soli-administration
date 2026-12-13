@@ -91,9 +91,9 @@ export default function OnderdeelShow({
                     </Link>
                 </Button>
 
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h2 className="text-2xl font-bold">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                        <h2 className="text-2xl font-bold break-words">
                             {onderdeel.naam}
                             {onderdeel.afkorting && (
                                 <span className="ml-2 text-lg text-muted-foreground">
@@ -107,7 +107,7 @@ export default function OnderdeelShow({
                             </p>
                         )}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="outline">{t(onderdeel.type)}</Badge>
                         <Badge
                             variant={onderdeel.actief ? 'default' : 'outline'}
