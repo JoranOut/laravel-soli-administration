@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Mail, Plus } from 'lucide-react';
+import { Mail, Plus, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { CopyEmailsDialog } from '@/components/admin/copy-emails-dialog';
 import { DataTable } from '@/components/admin/data-table';
@@ -19,6 +19,7 @@ import {
 import { usePermissions } from '@/hooks/use-permissions';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
 import type { PaginatedResponse, Relatie, RelatieType } from '@/types/admin';
 
 type Props = {
@@ -41,6 +42,9 @@ export default function RelatiesIndex({
     const { can } = usePermissions();
     const { t } = useTranslation();
     const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const activeFilterCount =
+        (filters.type ? 1 : 0) + (filters.show_inactive === '1' ? 1 : 0);
 
     const columns: Column<Relatie>[] = [
         {
@@ -132,10 +136,10 @@ export default function RelatiesIndex({
         <AppLayout>
             <Head title={t('Relations')} />
             <div className="space-y-4 p-4">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center justify-between gap-4">
                     <h2 className="text-lg font-semibold">{t('Relations')}</h2>
                     {can('relaties.create') && (
-                        <Button asChild>
+                        <Button asChild className="max-sm:size-9 max-sm:px-0">
                             <Link
                                 href={
                                     filters.type
@@ -143,69 +147,102 @@ export default function RelatiesIndex({
                                         : '/admin/relaties/create'
                                 }
                             >
-                                <Plus className="mr-2 h-4 w-4" />
-                                {filters.type
-                                    ? t('New :type', { type: filters.type })
-                                    : t('New relation')}
+                                <Plus className="h-4 w-4 sm:mr-2" />
+                                <span className="sr-only sm:not-sr-only">
+                                    {filters.type
+                                        ? t('New :type', { type: filters.type })
+                                        : t('New relation')}
+                                </span>
                             </Link>
                         </Button>
                     )}
                 </div>
 
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <div className="w-full sm:w-64">
-                        <SearchInput
-                            value={filters.search}
-                            placeholder={t('Search...')}
-                            routeName="/admin/relaties"
-                            queryParams={{
-                                type: filters.type,
-                                show_inactive: filters.show_inactive,
-                            }}
-                        />
+                    <div className="flex gap-2 sm:contents">
+                        <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
+                            <SearchInput
+                                value={filters.search}
+                                placeholder={t('Search...')}
+                                routeName="/admin/relaties"
+                                queryParams={{
+                                    type: filters.type,
+                                    show_inactive: filters.show_inactive,
+                                }}
+                            />
+                        </div>
+
+                        <Button
+                            variant="outline"
+                            className="sm:hidden"
+                            aria-expanded={filtersOpen}
+                            aria-controls="relaties-filters"
+                            data-testid="relaties-filters-toggle"
+                            onClick={() => setFiltersOpen((open) => !open)}
+                        >
+                            <SlidersHorizontal className="h-4 w-4" />
+                            {t('Filters')}
+                            {activeFilterCount > 0 && (
+                                <Badge className="h-5 min-w-5 rounded-full px-1.5 tabular-nums">
+                                    {activeFilterCount}
+                                </Badge>
+                            )}
+                        </Button>
                     </div>
 
-                    <Select
-                        value={filters.type ?? 'all'}
-                        onValueChange={handleTypeFilter}
+                    <div
+                        id="relaties-filters"
+                        className={cn(
+                            filtersOpen ? 'flex' : 'hidden',
+                            'flex-col gap-4 sm:contents',
+                        )}
                     >
-                        <SelectTrigger className="w-full sm:w-40">
-                            <SelectValue placeholder={t('All types')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">
-                                {t('All types')}
-                            </SelectItem>
-                            {relatieTypes.map((type) => (
-                                <SelectItem key={type.id} value={type.naam}>
-                                    {type.naam.charAt(0).toUpperCase() +
-                                        type.naam.slice(1)}
+                        <Select
+                            value={filters.type ?? 'all'}
+                            onValueChange={handleTypeFilter}
+                        >
+                            <SelectTrigger
+                                className="w-full sm:w-40"
+                                data-testid="relaties-type-filter"
+                            >
+                                <SelectValue placeholder={t('All types')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">
+                                    {t('All types')}
                                 </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                                {relatieTypes.map((type) => (
+                                    <SelectItem key={type.id} value={type.naam}>
+                                        {type.naam.charAt(0).toUpperCase() +
+                                            type.naam.slice(1)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
 
-                    <div className="flex items-center gap-2">
-                        <Checkbox
-                            id="show-inactive"
-                            checked={filters.show_inactive === '1'}
-                            onCheckedChange={(checked) =>
-                                handleShowInactive(checked === true)
-                            }
-                        />
-                        <label htmlFor="show-inactive" className="text-sm">
-                            {t('Show inactive')}
-                        </label>
+                        <div className="flex items-center gap-2">
+                            <Checkbox
+                                id="show-inactive"
+                                data-testid="relaties-show-inactive"
+                                checked={filters.show_inactive === '1'}
+                                onCheckedChange={(checked) =>
+                                    handleShowInactive(checked === true)
+                                }
+                            />
+                            <label htmlFor="show-inactive" className="text-sm">
+                                {t('Show inactive')}
+                            </label>
+                        </div>
+
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setEmailDialogOpen(true)}
+                        >
+                            <Mail className="mr-2 h-4 w-4" />
+                            {t('Copy emails')}
+                        </Button>
                     </div>
-
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setEmailDialogOpen(true)}
-                    >
-                        <Mail className="mr-2 h-4 w-4" />
-                        {t('Copy emails')}
-                    </Button>
                 </div>
 
                 <CopyEmailsDialog
