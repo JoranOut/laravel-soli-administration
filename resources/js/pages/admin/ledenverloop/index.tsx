@@ -85,7 +85,11 @@ export default function LedenverloopIndex({ joined, left, tab }: Props) {
     ];
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                { title: t('Member changes'), href: '/admin/ledenverloop' },
+            ]}
+        >
             <Head title={t('Member changes')} />
             <div className="space-y-4 p-4">
                 <h2 className="text-lg font-semibold">{t('Member changes')}</h2>

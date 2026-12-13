@@ -163,7 +163,12 @@ export default function RelatieCreate({
     const isSkippableStep = currentStep >= 3 && currentStep <= 4;
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                { title: t('Relations'), href: '/admin/relaties' },
+                { title: t('New relation'), href: '/admin/relaties/create' },
+            ]}
+        >
             <Head title={t('New relation')} />
             <div className="mx-auto max-w-4xl space-y-6 p-4">
                 <WizardStepIndicator

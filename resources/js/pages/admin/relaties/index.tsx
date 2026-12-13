@@ -122,7 +122,9 @@ export default function RelatiesIndex({
     };
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[{ title: t('Relations'), href: '/admin/relaties' }]}
+        >
             <Head title={t('Relations')} />
             <div className="space-y-4 p-4">
                 <div className="flex items-center justify-between gap-4">

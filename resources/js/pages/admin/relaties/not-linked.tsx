@@ -7,7 +7,7 @@ export default function NotLinked() {
     const { t } = useTranslation();
 
     return (
-        <AppLayout>
+        <AppLayout breadcrumbs={[{ title: t('My data'), href: '/dashboard' }]}>
             <Head title={t('My data')} />
             <div className="flex items-center justify-center p-12">
                 <div className="space-y-4 text-center">

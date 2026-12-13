@@ -81,7 +81,15 @@ export default function OnderdeelShow({
     };
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                { title: t('Sections'), href: '/admin/onderdelen' },
+                {
+                    title: onderdeel.naam,
+                    href: `/admin/onderdelen/${onderdeel.id}`,
+                },
+            ]}
+        >
             <Head title={onderdeel.naam} />
             <div className="space-y-6 p-4">
                 <Button variant="ghost" size="sm" asChild>
