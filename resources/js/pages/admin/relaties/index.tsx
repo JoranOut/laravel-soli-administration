@@ -3,7 +3,7 @@ import { Mail, Plus, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { CopyEmailsDialog } from '@/components/admin/copy-emails-dialog';
 import { DataTable } from '@/components/admin/data-table';
-import type { Column } from '@/components/admin/data-table';
+import type { Column, SortDirection } from '@/components/admin/data-table';
 import { Pagination } from '@/components/admin/pagination';
 import { SearchInput } from '@/components/admin/search-input';
 import { Badge } from '@/components/ui/badge';
@@ -47,11 +47,17 @@ export default function RelatiesIndex({
         (filters.type ? 1 : 0) + (filters.show_inactive === '1' ? 1 : 0);
 
     const columns: Column<Relatie>[] = [
-        { key: 'relatie_nummer', label: '#', sortable: true },
+        {
+            key: 'relatie_nummer',
+            label: '#',
+            sortable: true,
+            card: 'detail',
+        },
         {
             key: 'achternaam',
             label: t('Name'),
             sortable: true,
+            card: 'title',
             render: (relatie) => (
                 <Link
                     href={`/admin/relaties/${relatie.id}`}
@@ -64,8 +70,9 @@ export default function RelatiesIndex({
         {
             key: 'types',
             label: t('Type'),
+            card: 'detail',
             render: (relatie) => (
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                     {relatie.types?.map((type) => (
                         <Badge key={type.id} variant="secondary">
                             {type.naam}
@@ -77,6 +84,7 @@ export default function RelatiesIndex({
         {
             key: 'actief',
             label: t('Status'),
+            card: 'detail',
             render: (relatie) => (
                 <Badge variant={relatie.actief ? 'default' : 'outline'}>
                     {relatie.actief ? t('Active') : t('Inactive')}
@@ -85,11 +93,14 @@ export default function RelatiesIndex({
         },
     ];
 
-    const handleSort = (key: string) => {
+    // Mirrors the controller's default order, so the active sort shows before anyone picks one.
+    const sortKey = filters.sort ?? 'achternaam';
+    const sortDirection = filters.direction ?? 'asc';
+
+    const handleSort = (key: string, requested?: SortDirection) => {
         const direction =
-            filters.sort === key && filters.direction === 'asc'
-                ? 'desc'
-                : 'asc';
+            requested ??
+            (sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc');
         router.get(
             '/admin/relaties',
             { ...filters, sort: key, direction },
@@ -245,8 +256,8 @@ export default function RelatiesIndex({
                 <DataTable
                     columns={columns}
                     data={relaties.data}
-                    sortKey={filters.sort}
-                    sortDirection={filters.direction}
+                    sortKey={sortKey}
+                    sortDirection={sortDirection}
                     onSort={handleSort}
                     emptyMessage={t('No relations found.')}
                 />

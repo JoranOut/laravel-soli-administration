@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { DataTable } from '@/components/admin/data-table';
-import type { Column } from '@/components/admin/data-table';
+import type { Column, SortDirection } from '@/components/admin/data-table';
 import { Pagination } from '@/components/admin/pagination';
 import { RelatieLink } from '@/components/admin/relatie-link';
 import { SearchInput } from '@/components/admin/search-input';
@@ -73,6 +73,7 @@ export default function InstrumentenIndex({ instrumenten, filters }: Props) {
             key: 'nummer',
             label: t('Number'),
             sortable: true,
+            card: 'title',
             render: (i) => (
                 <Link
                     href={`/admin/instrumenten/${i.id}`}
@@ -82,15 +83,17 @@ export default function InstrumentenIndex({ instrumenten, filters }: Props) {
                 </Link>
             ),
         },
-        { key: 'soort', label: t('Sort'), sortable: true },
+        { key: 'soort', label: t('Sort'), sortable: true, card: 'detail' },
         {
             key: 'merk',
             label: t('Brand / Model'),
+            card: 'detail',
             render: (i) => [i.merk, i.model].filter(Boolean).join(' ') || '—',
         },
         {
             key: 'status',
             label: t('Status'),
+            card: 'detail',
             render: (i) => (
                 <Badge variant={statusVariant(i.status)}>
                     {i.status.replace('_', ' ')}
@@ -100,11 +103,13 @@ export default function InstrumentenIndex({ instrumenten, filters }: Props) {
         {
             key: 'eigendom',
             label: t('Ownership'),
+            card: 'detail',
             render: (i) => <Badge variant="outline">{i.eigendom}</Badge>,
         },
         {
             key: 'huidige_bespeler',
             label: t('Player'),
+            card: 'detail',
             render: (i) =>
                 i.huidige_bespeler?.relatie ? (
                     <RelatieLink relatieId={i.huidige_bespeler.relatie.id}>
@@ -139,11 +144,14 @@ export default function InstrumentenIndex({ instrumenten, filters }: Props) {
         });
     };
 
-    const handleSort = (key: string) => {
+    // Mirrors the controller's default order, so the active sort shows before anyone picks one.
+    const sortKey = filters.sort ?? 'nummer';
+    const sortDirection = filters.direction ?? 'asc';
+
+    const handleSort = (key: string, requested?: SortDirection) => {
         const direction =
-            filters.sort === key && filters.direction === 'asc'
-                ? 'desc'
-                : 'asc';
+            requested ??
+            (sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc');
         router.get(
             '/admin/instrumenten',
             { ...filters, sort: key, direction },
@@ -385,8 +393,8 @@ export default function InstrumentenIndex({ instrumenten, filters }: Props) {
                 <DataTable
                     columns={columns}
                     data={instrumenten.data}
-                    sortKey={filters.sort}
-                    sortDirection={filters.direction}
+                    sortKey={sortKey}
+                    sortDirection={sortDirection}
                     onSort={handleSort}
                     emptyMessage={t('No instruments found.')}
                 />

@@ -289,6 +289,9 @@
     "Pagination": "Pagination",
     "present": "present",
     "No results found.": "No results found.",
+    "Sort by": "Sort by",
+    ":field (ascending)": ":field (ascending)",
+    ":field (descending)": ":field (descending)",
 
     "home": "home",
     "postal": "postal",

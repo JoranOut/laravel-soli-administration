@@ -291,6 +291,9 @@
     "Pagination": "Paginering",
     "present": "heden",
     "No results found.": "Geen resultaten gevonden.",
+    "Sort by": "Sorteren op",
+    ":field (ascending)": ":field (oplopend)",
+    ":field (descending)": ":field (aflopend)",
 
     "home": "woon",
     "postal": "post",
