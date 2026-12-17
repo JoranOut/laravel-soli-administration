@@ -5,6 +5,7 @@ namespace App\Services\Google;
 use App\Models\Relatie;
 use Google\Client;
 use Google\Service\Directory;
+use Google\Service\Exception;
 use Google\Service\PeopleService;
 use Google\Service\PeopleService\BatchCreateContactsRequest;
 use Google\Service\PeopleService\BatchDeleteContactsRequest;
@@ -19,6 +20,8 @@ use Google\Service\PeopleService\Person;
 
 class GooglePeopleApiClient
 {
+    public const MY_CONTACTS = 'contactGroups/myContacts';
+
     private Client $client;
 
     public function __construct()
@@ -114,26 +117,46 @@ class GooglePeopleApiClient
             $this->makeClientData('relatie_id', (string) $relatie->id),
         ]);
 
-        // Always include the system "myContacts" group — Google requires every
-        // contact to be in at least one group, and the update mask includes memberships.
-        $myContactsMembership = new PeopleService\Membership;
-        $myContactsGroup = new PeopleService\ContactGroupMembership;
-        $myContactsGroup->setContactGroupResourceName('contactGroups/myContacts');
-        $myContactsMembership->setContactGroupMembership($myContactsGroup);
+        // Google requires every contact to be in at least one group, and the
+        // update mask includes memberships.
+        $this->addGroupMemberships($person, [self::MY_CONTACTS, ...$groupResourceNames]);
 
-        $memberships = [$myContactsMembership];
+        return $person;
+    }
+
+    /**
+     * @param  string[]  $groupResourceNames
+     */
+    public function addGroupMemberships(Person $person, array $groupResourceNames): void
+    {
+        $memberships = $person->getMemberships() ?? [];
 
         foreach ($groupResourceNames as $resourceName) {
-            $membership = new PeopleService\Membership;
             $group = new PeopleService\ContactGroupMembership;
             $group->setContactGroupResourceName($resourceName);
+            $membership = new PeopleService\Membership;
             $membership->setContactGroupMembership($group);
             $memberships[] = $membership;
         }
 
         $person->setMemberships($memberships);
+    }
 
-        return $person;
+    /**
+     * @return string[]
+     */
+    public function groupResourceNames(Person $person): array
+    {
+        $names = [];
+
+        foreach ($person->getMemberships() ?? [] as $membership) {
+            $name = $membership->getContactGroupMembership()?->getContactGroupResourceName();
+            if ($name) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
     }
 
     public function createContact(PeopleService $service, Person $person): Person
@@ -221,7 +244,7 @@ class GooglePeopleApiClient
             return $service->people->get($resourceName, [
                 'personFields' => 'names,emailAddresses,clientData,memberships,metadata',
             ]);
-        } catch (\Google\Service\Exception $e) {
+        } catch (Exception $e) {
             if ($e->getCode() === 404) {
                 return null;
             }
@@ -229,7 +252,12 @@ class GooglePeopleApiClient
         }
     }
 
-    public function listManagedContacts(PeopleService $service): array
+    /**
+     * Every contact of the account, the user's own included.
+     *
+     * @return Person[]
+     */
+    public function listContacts(PeopleService $service): array
     {
         $contacts = [];
         $pageToken = null;
@@ -248,9 +276,7 @@ class GooglePeopleApiClient
             $result = $service->people_connections->listPeopleConnections('people/me', $params);
 
             foreach ($result->getConnections() ?? [] as $person) {
-                if ($this->isManagedBySoli($person)) {
-                    $contacts[] = $person;
-                }
+                $contacts[] = $person;
             }
 
             $pageToken = $result->getNextPageToken();
@@ -267,6 +293,20 @@ class GooglePeopleApiClient
         return $service->contactGroups->create(
             new PeopleService\CreateContactGroupRequest(['contactGroup' => $group])
         );
+    }
+
+    public function renameContactGroup(PeopleService $service, ContactGroup $group, string $name): void
+    {
+        $renamed = new ContactGroup;
+        $renamed->setName($name);
+        $renamed->setEtag($group->getEtag());
+
+        $request = new PeopleService\UpdateContactGroupRequest;
+        $request->setContactGroup($renamed);
+        $request->setUpdateGroupFields('name');
+
+        $service->contactGroups->update($group->getResourceName(), $request);
+        $group->setName($name);
     }
 
     public function listContactGroups(PeopleService $service): array
@@ -323,7 +363,7 @@ class GooglePeopleApiClient
         $service->contactGroups_members->modify($groupResourceName, $request);
     }
 
-    private function isManagedBySoli(Person $person): bool
+    public function isManagedBySoli(Person $person): bool
     {
         foreach ($person->getClientData() ?? [] as $data) {
             if ($data->getKey() === 'managed_by' && $data->getValue() === 'soli_admin') {
@@ -352,10 +392,5 @@ class GooglePeopleApiClient
         }
 
         return null;
-    }
-
-    public function getEtag(Person $person): string
-    {
-        return $person->getEtag();
     }
 }
