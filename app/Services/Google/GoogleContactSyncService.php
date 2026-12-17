@@ -261,7 +261,12 @@ class GoogleContactSyncService
                 $actual = $existing ? ($contactMap[$existing->google_resource_name] ?? null) : null;
                 $person = $this->apiClient->buildPerson($relatie, $spec['groups'], $spec['suffix'], $spec['emails']);
 
+                $hash = $this->hashContact($person, $groups['owned']);
+
                 if ($actual && $this->isInSync($person, $actual, $groups['owned'])) {
+                    if (! $dryRun && $existing->data_hash !== $hash) {
+                        $existing->update(['data_hash' => $hash]);
+                    }
                     $stats['skipped']++;
 
                     continue;
@@ -269,9 +274,9 @@ class GoogleContactSyncService
 
                 if ($actual) {
                     $this->prepareUpdate($person, $actual, $groups['owned']);
-                    $toUpdate[] = ['person' => $person, 'sync' => $existing];
+                    $toUpdate[] = ['person' => $person, 'sync' => $existing, 'hash' => $hash];
                 } else {
-                    $toCreate[] = ['relatie' => $relatie, 'relatie_type_id' => $spec['relatie_type_id'], 'person' => $person, 'sync' => $existing];
+                    $toCreate[] = ['relatie' => $relatie, 'relatie_type_id' => $spec['relatie_type_id'], 'person' => $person, 'sync' => $existing, 'hash' => $hash];
                 }
             }
         }
@@ -329,7 +334,11 @@ class GoogleContactSyncService
                     $persons[$item['sync']->google_resource_name] = $item['person'];
                 }
                 $this->apiClient->batchUpdateContacts($service, $persons);
-                $stats['updated'] += count($chunk);
+
+                foreach ($chunk as $item) {
+                    $item['sync']->update(['data_hash' => $item['hash']]);
+                    $stats['updated']++;
+                }
             } catch (\Throwable $e) {
                 $this->recordBatchFailure('update', $googleEmail, count($chunk), $e, $stats);
             }
@@ -367,7 +376,7 @@ class GoogleContactSyncService
     private function storeMapping(array $item, string $googleEmail, string $resourceName): void
     {
         if ($item['sync']) {
-            $item['sync']->update(['google_resource_name' => $resourceName]);
+            $item['sync']->update(['google_resource_name' => $resourceName, 'data_hash' => $item['hash']]);
 
             return;
         }
@@ -377,7 +386,18 @@ class GoogleContactSyncService
             'relatie_type_id' => $item['relatie_type_id'],
             'google_user_email' => $googleEmail,
             'google_resource_name' => $resourceName,
+            'data_hash' => $item['hash'],
         ]);
+    }
+
+    /**
+     * Hash of what was last written for a contact. Only the single-relatie
+     * sync trusts it, to skip Google when an edit changed nothing we sync.
+     * The full sync always compares with Google and refreshes the hash.
+     */
+    private function hashContact(Person $desired, array $ownedGroups): string
+    {
+        return hash('sha256', json_encode($this->contactState($desired, $ownedGroups)));
     }
 
     private function isInSync(Person $desired, Person $actual, array $ownedGroups): bool
@@ -510,7 +530,7 @@ class GoogleContactSyncService
 
         $service = $this->apiClient->forUser($googleEmail);
 
-        $groups = $this->reconcileGroups($service, $googleEmail, $dryRun, $stats);
+        $groups = $this->storedGroups($googleEmail) ?? $this->reconcileGroups($service, $googleEmail, $dryRun, $stats);
 
         $existingSyncs = GoogleContactSync::where('relatie_id', $relatie->id)
             ->where('google_user_email', $googleEmail)
@@ -526,21 +546,30 @@ class GoogleContactSyncService
             $existing = $existingSyncs->get($key);
             $person = $this->apiClient->buildPerson($relatie, $spec['groups'], $spec['suffix'], $spec['emails']);
 
+            $hash = $this->hashContact($person, $groups['owned']);
+
+            if ($existing && $existing->data_hash === $hash) {
+                $stats['skipped']++;
+
+                continue;
+            }
+
             try {
                 $actual = $existing ? $this->apiClient->getContact($service, $existing->google_resource_name) : null;
 
-                if ($actual && $this->isInSync($person, $actual, $groups['owned'])) {
-                    $stats['skipped']++;
-                } elseif ($dryRun) {
+                if ($dryRun) {
                     $stats[$actual ? 'updated' : 'created']++;
                 } elseif ($actual) {
-                    $this->prepareUpdate($person, $actual, $groups['owned']);
-                    $this->apiClient->updateContact($service, $existing->google_resource_name, $person, $actual->getEtag());
+                    if (! $this->isInSync($person, $actual, $groups['owned'])) {
+                        $this->prepareUpdate($person, $actual, $groups['owned']);
+                        $this->apiClient->updateContact($service, $existing->google_resource_name, $person, $actual->getEtag());
+                    }
+                    $existing->update(['data_hash' => $hash]);
                     $stats['updated']++;
                 } else {
                     $created = $this->apiClient->createContact($service, $person);
                     $this->storeMapping(
-                        ['relatie' => $relatie, 'relatie_type_id' => $spec['relatie_type_id'], 'sync' => $existing],
+                        ['relatie' => $relatie, 'relatie_type_id' => $spec['relatie_type_id'], 'sync' => $existing, 'hash' => $hash],
                         $googleEmail,
                         $created->getResourceName(),
                     );
@@ -641,6 +670,35 @@ class GoogleContactSyncService
             ->all();
 
         return array_values(array_unique(array_merge($onderdeelGroups, $typeGroups)));
+    }
+
+    /**
+     * The labels as the last sync left them, without asking Google. Null when
+     * a wanted label has no row yet, so the caller creates it first.
+     */
+    private function storedGroups(string $googleEmail): ?array
+    {
+        $onderdeelIds = Onderdeel::actief()->whereIn('type', self::CONTACT_GROUP_TYPES)->pluck('id');
+        $typeIds = RelatieType::pluck('id');
+
+        $result = [
+            'onderdeel' => GoogleContactGroup::where('google_user_email', $googleEmail)
+                ->whereIn('onderdeel_id', $onderdeelIds)
+                ->pluck('google_resource_name', 'onderdeel_id')
+                ->all(),
+            'type' => GoogleContactTypeGroup::where('google_user_email', $googleEmail)
+                ->whereIn('relatie_type_id', $typeIds)
+                ->pluck('google_resource_name', 'relatie_type_id')
+                ->all(),
+        ];
+
+        if (count($result['onderdeel']) < $onderdeelIds->count() || count($result['type']) < $typeIds->count()) {
+            return null;
+        }
+
+        $result['owned'] = array_values(array_unique([...$result['onderdeel'], ...$result['type']]));
+
+        return $result;
     }
 
     // A label that cannot be renamed stays in use under its old name.

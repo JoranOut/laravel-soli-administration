@@ -91,6 +91,47 @@ test('a second single-relatie sync writes nothing to Google', function () {
         ->and($second['skipped'])->toBe(2);
 });
 
+test('a single-relatie sync of an unchanged relatie does not call Google at all', function (bool $fullSyncFirst) {
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    [, $jeroen] = contactpersoonSetup();
+    $jeroen->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+    $jeroen->load(['emails', 'onderdelen', 'types']);
+    $service = app(GoogleContactSyncService::class);
+
+    $fullSyncFirst ? ($this->sync)() : $service->syncRelatieForUser($jeroen, $this->account);
+
+    $this->google->writes = [];
+    $this->google->reads = [];
+    $jeroen->update(['geboortedatum' => '1990-01-01']);
+    $stats = $service->syncRelatieForUser($jeroen->fresh(['emails', 'onderdelen', 'types']), $this->account);
+
+    expect($stats['skipped'])->toBe(2)
+        ->and($this->google->writes)->toBeEmpty()
+        ->and($this->google->reads)->toBeEmpty();
+})->with(['after a full sync' => true, 'after a single-relatie sync' => false]);
+
+test('a single-relatie sync writes a change to Google', function () {
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    ($this->sync)();
+
+    $jan->update(['achternaam' => 'Pietersen']);
+    $stats = app(GoogleContactSyncService::class)->syncRelatieForUser($jan->fresh(['emails', 'onderdelen', 'types']), $this->account);
+
+    expect($stats['updated'])->toBe(1)
+        ->and(array_values($this->google->contacts[$this->account])[0]->getNames()[0]->getFamilyName())->toBe('Pietersen');
+});
+
+test('a single-relatie sync creates a label that does not exist yet', function () {
+    ($this->sync)();
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $jan->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+
+    app(GoogleContactSyncService::class)->syncRelatieForUser($jan->load(['emails', 'onderdelen', 'types']), $this->account);
+
+    expect($this->google->membersOf($this->account, 'Soli - Harmonie'))->toBe(['Jan Jansen']);
+});
+
 test('a full sync after a single-relatie sync writes nothing', function () {
     $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
     [, $jeroen] = contactpersoonSetup();
@@ -263,16 +304,16 @@ test('a contact deleted in Google is created again', function () {
         ->and(GoogleContactSync::where('relatie_id', $jan->id)->count())->toBe(1);
 });
 
-test('the single-relatie sync repairs a contact edited by hand', function () {
+test('drift is left to the full sync: the single-relatie sync skips on the hash, the full sync repairs', function () {
     $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
     $jan->load(['emails', 'onderdelen', 'types']);
     $service = app(GoogleContactSyncService::class);
     $service->syncRelatieForUser($jan, $this->account);
 
     array_values($this->google->contacts[$this->account])[0]->getNames()[0]->setGivenName('Johannes');
-    $stats = $service->syncRelatieForUser($jan, $this->account);
 
-    expect($stats['updated'])->toBe(1)
+    expect($service->syncRelatieForUser($jan, $this->account)['skipped'])->toBe(1);
+    expect(($this->sync)()['updated'])->toBe(1)
         ->and(array_values($this->google->contacts[$this->account])[0]->getNames()[0]->getGivenName())->toBe('Jan');
 });
 

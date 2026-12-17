@@ -27,6 +27,9 @@ class FakeGooglePeopleApiClient extends GooglePeopleApiClient
     /** @var string[] */
     public array $writes = [];
 
+    /** @var string[] */
+    public array $reads = [];
+
     /** @var array<string, string> method => message */
     public array $failing = [];
 
@@ -165,11 +168,15 @@ class FakeGooglePeopleApiClient extends GooglePeopleApiClient
 
     public function getContact(PeopleService $service, string $resourceName): ?Person
     {
+        $this->reads[] = 'getContact';
+
         return $this->contacts[$this->email($service)][$resourceName] ?? null;
     }
 
     public function listContacts(PeopleService $service): array
     {
+        $this->reads[] = 'listContacts';
+
         return array_values($this->contacts[$this->email($service)]);
     }
 
@@ -189,6 +196,8 @@ class FakeGooglePeopleApiClient extends GooglePeopleApiClient
 
     public function listContactGroups(PeopleService $service): array
     {
+        $this->reads[] = 'listContactGroups';
+
         return array_values($this->groups[$this->email($service)]);
     }
 
