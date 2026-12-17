@@ -414,7 +414,7 @@ test('syncForUser tracks batch create failure in stats', function () {
     $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
     $this->mockApiClient->shouldReceive('batchCreateContacts')
         ->once()
-        ->andThrow(new \RuntimeException('Quota exceeded'));
+        ->andThrow(new RuntimeException('Quota exceeded'));
     $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
     $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
     $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
@@ -459,7 +459,7 @@ test('syncForUser tracks batch update failure in stats', function () {
     $this->mockApiClient->shouldReceive('getEtag')->with($existingPerson)->andReturn('etag-abc');
     $this->mockApiClient->shouldReceive('batchUpdateContacts')
         ->once()
-        ->andThrow(new \RuntimeException('Rate limit exceeded'));
+        ->andThrow(new RuntimeException('Rate limit exceeded'));
     $this->mockApiClient->shouldReceive('batchCreateContacts')->never();
     $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
     $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
@@ -496,7 +496,7 @@ test('syncForUser preserves sync mappings when batch delete fails', function () 
     $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
     $this->mockApiClient->shouldReceive('batchDeleteContacts')
         ->once()
-        ->andThrow(new \RuntimeException('API error'));
+        ->andThrow(new RuntimeException('API error'));
     $this->mockApiClient->shouldReceive('batchCreateContacts')->never();
     $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
     $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
@@ -529,7 +529,7 @@ test('syncAll sets completed_with_errors when batches fail', function () {
     $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
     $this->mockApiClient->shouldReceive('batchCreateContacts')
         ->once()
-        ->andThrow(new \RuntimeException('Quota exceeded'));
+        ->andThrow(new RuntimeException('Quota exceeded'));
     $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
     $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
     $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
@@ -621,10 +621,10 @@ test('syncAll aggregates errors from all workspace users', function () {
     // Both users fail
     $this->mockApiClient->shouldReceive('batchCreateContacts')
         ->with($mockService1, Mockery::any())
-        ->andThrow(new \RuntimeException('Error for user1'));
+        ->andThrow(new RuntimeException('Error for user1'));
     $this->mockApiClient->shouldReceive('batchCreateContacts')
         ->with($mockService2, Mockery::any())
-        ->andThrow(new \RuntimeException('Error for user2'));
+        ->andThrow(new RuntimeException('Error for user2'));
     $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
     $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
     $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
@@ -1215,12 +1215,21 @@ test('a failed orphan delete is reported and the sync finishes', function () {
         ->and($stats['errors'][0])->toContain('Orphan delete failed');
 });
 
-test('a dry run does not delete orphans', function () {
+test('a dry run reports orphans without deleting them', function () {
     $this->mockApiClient->shouldReceive('forUser')->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->never();
+    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([soliManagedContact('people/orphan')]);
     $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
 
-    app(GoogleContactSyncService::class)->syncForUser($this->googleEmail, dryRun: true);
+    $lines = [];
+    $stats = app(GoogleContactSyncService::class)
+        ->withOutput(function (string $line) use (&$lines) {
+            $lines[] = $line;
+        })
+        ->syncForUser($this->googleEmail, dryRun: true);
+
+    expect($stats['deleted'])->toBe(1)
+        ->and(implode("\n", $lines))->toContain('Would delete 1 orphaned contacts')
+        ->and(implode("\n", $lines))->toContain('people/orphan');
 });
 
 test('listManagedContacts returns only contacts carrying our managed_by tag', function () {

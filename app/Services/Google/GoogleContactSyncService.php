@@ -10,6 +10,7 @@ use App\Models\JobStatus;
 use App\Models\Onderdeel;
 use App\Models\Relatie;
 use App\Models\RelatieType;
+use Google\Service\Exception;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -242,14 +243,12 @@ class GoogleContactSyncService
 
         // 4. Pre-fetch all managed contacts from Google (uses read requests, not critical reads)
         //    This replaces individual getContact() calls which cost 1 critical read each.
+        //    A dry run reads them too, to report orphans.
         $contactMap = [];
-        if (! $dryRun) {
-            $managedContacts = $this->apiClient->listManagedContacts($service);
-            foreach ($managedContacts as $contact) {
-                $contactMap[$contact->getResourceName()] = $contact;
-            }
-            $this->log('Pre-fetched '.count($contactMap)." managed contacts from Google for {$googleEmail}");
+        foreach ($this->apiClient->listManagedContacts($service) as $contact) {
+            $contactMap[$contact->getResourceName()] = $contact;
         }
+        $this->log('Pre-fetched '.count($contactMap)." managed contacts from Google for {$googleEmail}");
 
         // 5. Collect operations
         $toCreate = [];  // [{relatie, person, hash}, ...]
@@ -395,9 +394,7 @@ class GoogleContactSyncService
         }
 
         // 9. Delete orphans: contacts tagged as ours that no sync row points to
-        if (! $dryRun) {
-            $this->deleteOrphanedContacts($service, $googleEmail, $contactMap, $allSyncs, $stats);
-        }
+        $this->deleteOrphanedContacts($service, $googleEmail, $contactMap, $allSyncs, $stats, $dryRun);
 
         // 10. Clean up stale groups
         if (! $dryRun) {
@@ -410,10 +407,11 @@ class GoogleContactSyncService
 
     /**
      * A contact can lose its sync row while staying in Google, e.g. when a run
-     * dies between the create and saving the row. $contactMap only holds contacts
-     * with our managed_by tag, so a user's own contacts are never touched.
+     * dies between the create and saving the row. It then keeps its old labels
+     * forever. $contactMap only holds contacts with our managed_by tag, so a
+     * user's own contacts are never touched.
      */
-    private function deleteOrphanedContacts(mixed $service, string $googleEmail, array $contactMap, Collection $allSyncs, array &$stats): void
+    private function deleteOrphanedContacts(mixed $service, string $googleEmail, array $contactMap, Collection $allSyncs, array &$stats, bool $dryRun): void
     {
         $tracked = $allSyncs->pluck('google_resource_name')->flip();
         $orphans = array_values(array_filter(
@@ -425,7 +423,16 @@ class GoogleContactSyncService
             return;
         }
 
-        $this->log('Deleting '.count($orphans)." orphaned contacts for {$googleEmail}");
+        $this->log(($dryRun ? 'Would delete ' : 'Deleting ').count($orphans)." orphaned contacts for {$googleEmail}");
+        foreach ($orphans as $resourceName) {
+            $this->log('  orphan: '.$this->describeContact($contactMap[$resourceName]));
+        }
+
+        if ($dryRun) {
+            $stats['deleted'] += count($orphans);
+
+            return;
+        }
 
         foreach (array_chunk($orphans, self::BATCH_DELETE_LIMIT) as $chunk) {
             try {
@@ -441,6 +448,15 @@ class GoogleContactSyncService
                 ]);
             }
         }
+    }
+
+    private function describeContact(mixed $contact): string
+    {
+        $name = $contact->getNames()[0] ?? null;
+        $label = trim(($name?->getGivenName() ?? '').' '.($name?->getFamilyName() ?? ''));
+        $emails = implode(', ', array_map(fn ($e) => $e->getValue(), $contact->getEmailAddresses() ?? []));
+
+        return trim("{$label} <{$emails}>").' ('.$contact->getResourceName().')';
     }
 
     private function runSyncRelatieForUser(Relatie $relatie, string $googleEmail, bool $dryRun): array
@@ -547,7 +563,7 @@ class GoogleContactSyncService
 
             try {
                 $this->apiClient->deleteContact($service, $sync->google_resource_name);
-            } catch (\Google\Service\Exception $e) {
+            } catch (Exception $e) {
                 if ($e->getCode() !== 404) {
                     throw $e;
                 }
@@ -727,7 +743,7 @@ class GoogleContactSyncService
         foreach ($staleGroups as $group) {
             try {
                 $this->apiClient->deleteContactGroup($service, $group->google_resource_name);
-            } catch (\Google\Service\Exception $e) {
+            } catch (Exception $e) {
                 if ($e->getCode() !== 404) {
                     Log::warning('Google Contacts group cleanup failed', [
                         'onderdeel_id' => $group->onderdeel_id,
@@ -803,7 +819,7 @@ class GoogleContactSyncService
         foreach ($staleGroups as $group) {
             try {
                 $this->apiClient->deleteContactGroup($service, $group->google_resource_name);
-            } catch (\Google\Service\Exception $e) {
+            } catch (Exception $e) {
                 if ($e->getCode() !== 404) {
                     Log::warning('Google Contacts type group cleanup failed', [
                         'relatie_type_id' => $group->relatie_type_id,
