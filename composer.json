@@ -124,5 +124,57 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "name": "guzzle-psr7",
+            "type": "vcs",
+            "url": "https://github.com/guzzle/psr7"
+        },
+        {
+            "name": "symfony-serializer",
+            "type": "vcs",
+            "url": "https://github.com/symfony/serializer"
+        },
+        {
+            "name": "symfony-routing",
+            "type": "vcs",
+            "url": "https://github.com/symfony/routing"
+        },
+        {
+            "name": "symfony-psr-http-message-bridge",
+            "type": "vcs",
+            "url": "https://github.com/symfony/psr-http-message-bridge"
+        },
+        {
+            "name": "symfony-mime",
+            "type": "vcs",
+            "url": "https://github.com/symfony/mime"
+        },
+        {
+            "name": "symfony-mailer",
+            "type": "vcs",
+            "url": "https://github.com/symfony/mailer"
+        },
+        {
+            "name": "symfony-http-kernel",
+            "type": "vcs",
+            "url": "https://github.com/symfony/http-kernel"
+        },
+        {
+            "name": "symfony-http-foundation",
+            "type": "vcs",
+            "url": "https://github.com/symfony/http-foundation"
+        },
+        {
+            "name": "symfony-error-handler",
+            "type": "vcs",
+            "url": "https://github.com/symfony/error-handler"
+        },
+        {
+            "name": "guzzle-guzzle",
+            "type": "vcs",
+            "url": "https://github.com/guzzle/guzzle"
+        }
+    ]
 }
