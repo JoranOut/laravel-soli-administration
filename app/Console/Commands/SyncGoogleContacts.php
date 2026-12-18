@@ -12,7 +12,7 @@ class SyncGoogleContacts extends Command
     protected $signature = 'sync:google-contacts
         {--relatie= : Sync a specific relatie only}
         {--sync : Run synchronously (not queued)}
-        {--dry-run : Show what would change without calling API}
+        {--dry-run : Show what would change, orphaned contacts included, without changing anything}
         {--show-errors : Show detailed output including API errors}';
 
     protected $description = 'Sync Soli members to Google Contacts for all Workspace users';
@@ -30,7 +30,7 @@ class SyncGoogleContacts extends Command
         $dryRun = $this->option('dry-run');
 
         if ($dryRun) {
-            $this->info('[DRY RUN] Showing what would change without calling Google API...');
+            $this->info('[DRY RUN] Showing what would change without changing anything in Google...');
         }
 
         if ($dryRun || $synchronous) {

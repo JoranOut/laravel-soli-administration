@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Email;
 use App\Models\GoogleContactGroup;
 use App\Models\GoogleContactSync;
 use App\Models\GoogleContactSyncLog;
@@ -11,1108 +10,636 @@ use App\Models\Relatie;
 use App\Models\RelatieType;
 use App\Services\Google\GoogleContactSyncService;
 use App\Services\Google\GooglePeopleApiClient;
-use Google\Service\PeopleService;
-use Google\Service\PeopleService\ContactGroup;
+use Google\Service\PeopleService\EmailAddress;
+use Google\Service\PeopleService\Name;
 use Google\Service\PeopleService\Person;
 use Illuminate\Support\Facades\Cache;
+use Tests\Fakes\FakeGooglePeopleApiClient;
 
 beforeEach(function () {
-    $this->mockApiClient = Mockery::mock(GooglePeopleApiClient::class);
-    $this->app->instance(GooglePeopleApiClient::class, $this->mockApiClient);
-
-    $this->mockService = Mockery::mock(PeopleService::class);
-    $this->googleEmail = 'workspace@soli.nl';
+    $this->google = new FakeGooglePeopleApiClient;
+    $this->app->instance(GooglePeopleApiClient::class, $this->google);
+    $this->account = 'workspace@soli.nl';
+    $this->sync = fn () => app(GoogleContactSyncService::class)->syncForUser($this->account);
 });
 
-// --- syncForUser: create contacts ---
+function relatieWithEmail(string $voornaam, string $achternaam, string $email, array $attributes = []): Relatie
+{
+    $relatie = Relatie::factory()->create($attributes + ['voornaam' => $voornaam, 'tussenvoegsel' => null, 'achternaam' => $achternaam]);
+    $relatie->emails()->create(['email' => $email]);
 
-test('syncForUser creates contacts for active relaties', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Jan', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'jan@example.com']);
+    return $relatie;
+}
 
-    $createdPerson = new Person;
-    $createdPerson->setResourceName('people/c123');
+function ownContact(string $voornaam, string $achternaam, string $email): Person
+{
+    $name = new Name;
+    $name->setGivenName($voornaam);
+    $name->setFamilyName($achternaam);
+    $address = new EmailAddress;
+    $address->setValue($email);
 
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->once()->andReturn([$createdPerson]);
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
+    $person = new Person;
+    $person->setNames([$name]);
+    $person->setEmailAddresses([$address]);
 
+    return $person;
+}
+
+function contactpersoonSetup(): array
+{
+    $type = RelatieType::factory()->create(['naam' => 'contactpersoon']);
+    $jeroen = relatieWithEmail('Jeroen', 'Miessen', 'jeroen@example.com');
+    $jeroen->types()->attach($type->id, ['van' => now()->subYear()->toDateString(), 'email' => 'funband@soli.nl']);
+
+    return [$type, $jeroen];
+}
+
+// --- idempotency ---
+
+test('a second sync writes nothing to Google', function () {
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    [, $jeroen] = contactpersoonSetup();
+    $jeroen->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+    relatieWithEmail('Freek', 'Bot', 'freek@example.com');
+
+    $first = ($this->sync)();
+    expect($first['created'])->toBe(3);
+
+    $this->google->writes = [];
+    $second = ($this->sync)();
+
+    expect($this->google->writes)->toBeEmpty()
+        ->and($second['created'])->toBe(0)
+        ->and($second['updated'])->toBe(0)
+        ->and($second['deleted'])->toBe(0)
+        ->and($second['skipped'])->toBe(3)
+        ->and($second['errors'])->toBeEmpty();
+});
+
+test('a second single-relatie sync writes nothing to Google', function () {
+    [, $jeroen] = contactpersoonSetup();
+    $jeroen->load(['emails', 'onderdelen', 'types']);
     $service = app(GoogleContactSyncService::class);
-    $stats = $service->syncForUser($this->googleEmail);
 
-    expect($stats['created'])->toBe(1);
+    expect($service->syncRelatieForUser($jeroen, $this->account)['created'])->toBe(2);
+
+    $this->google->writes = [];
+    $second = $service->syncRelatieForUser($jeroen, $this->account);
+
+    expect($this->google->writes)->toBeEmpty()
+        ->and($second['skipped'])->toBe(2);
+});
+
+test('a single-relatie sync of an unchanged relatie does not call Google at all', function (bool $fullSyncFirst) {
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    [, $jeroen] = contactpersoonSetup();
+    $jeroen->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+    $jeroen->load(['emails', 'onderdelen', 'types']);
+    $service = app(GoogleContactSyncService::class);
+
+    $fullSyncFirst ? ($this->sync)() : $service->syncRelatieForUser($jeroen, $this->account);
+
+    $this->google->writes = [];
+    $this->google->reads = [];
+    $jeroen->update(['geboortedatum' => '1990-01-01']);
+    $stats = $service->syncRelatieForUser($jeroen->fresh(['emails', 'onderdelen', 'types']), $this->account);
+
+    expect($stats['skipped'])->toBe(2)
+        ->and($this->google->writes)->toBeEmpty()
+        ->and($this->google->reads)->toBeEmpty();
+})->with(['after a full sync' => true, 'after a single-relatie sync' => false]);
+
+test('a single-relatie sync writes a change to Google', function () {
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    ($this->sync)();
+
+    $jan->update(['achternaam' => 'Pietersen']);
+    $stats = app(GoogleContactSyncService::class)->syncRelatieForUser($jan->fresh(['emails', 'onderdelen', 'types']), $this->account);
+
+    expect($stats['updated'])->toBe(1)
+        ->and(array_values($this->google->contacts[$this->account])[0]->getNames()[0]->getFamilyName())->toBe('Pietersen');
+});
+
+test('a single-relatie sync creates a label that does not exist yet', function () {
+    ($this->sync)();
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $jan->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+
+    app(GoogleContactSyncService::class)->syncRelatieForUser($jan->load(['emails', 'onderdelen', 'types']), $this->account);
+
+    expect($this->google->membersOf($this->account, 'Soli - Harmonie'))->toBe(['Jan Jansen']);
+});
+
+test('a full sync after a single-relatie sync writes nothing', function () {
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    [, $jeroen] = contactpersoonSetup();
+    $jeroen->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+    $jeroen->load(['emails', 'onderdelen', 'types']);
+
+    app(GoogleContactSyncService::class)->syncRelatieForUser($jeroen, $this->account);
+
+    $this->google->writes = [];
+    ($this->sync)();
+
+    expect($this->google->writes)->toBeEmpty();
+});
+
+// --- contacts follow the administration ---
+
+test('contacts are created with name, emails and labels', function () {
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com', ['tussenvoegsel' => 'van']);
+    $jan->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+
+    ($this->sync)();
+
+    expect($this->google->membersOf($this->account, 'Soli - Harmonie'))->toBe(['Jan van Jansen']);
     $this->assertDatabaseHas('soli_google_contact_syncs', [
-        'relatie_id' => $relatie->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c123',
-    ]);
-});
-
-// --- syncForUser: skip unchanged ---
-
-test('syncForUser skips relaties with unchanged hash', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Jan', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'jan@example.com']);
-
-    $service = app(GoogleContactSyncService::class);
-    $hash = $service->computeDataHash($relatie);
-
-    GoogleContactSync::create([
-        'relatie_id' => $relatie->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c123',
-        'data_hash' => $hash,
-    ]);
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $stats = $service->syncForUser($this->googleEmail);
-
-    expect($stats['skipped'])->toBe(1);
-    expect($stats['created'])->toBe(0);
-    expect($stats['updated'])->toBe(0);
-});
-
-// --- syncForUser: update changed ---
-
-test('syncForUser updates contacts when hash changes', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Jan', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'jan@example.com']);
-
-    GoogleContactSync::create([
-        'relatie_id' => $relatie->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c123',
-        'data_hash' => 'stale-hash',
-    ]);
-
-    $existingPerson = new Person;
-    $existingPerson->setResourceName('people/c123');
-    $existingPerson->setEtag('etag-abc');
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([$existingPerson]);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('getEtag')->with($existingPerson)->andReturn('etag-abc');
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->once()->andReturn([]);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $stats = $service->syncForUser($this->googleEmail);
-
-    expect($stats['updated'])->toBe(1);
-
-    $sync = GoogleContactSync::where('relatie_id', $relatie->id)->first();
-    expect($sync->data_hash)->not->toBe('stale-hash');
-});
-
-// --- syncForUser: delete deactivated ---
-
-test('syncForUser deletes contacts for deactivated relaties', function () {
-    $relatie = Relatie::factory()->create(['actief' => false]);
-
-    GoogleContactSync::create([
-        'relatie_id' => $relatie->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c999',
-        'data_hash' => 'old-hash',
-    ]);
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')
-        ->with($this->mockService, ['people/c999'])
-        ->once();
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $stats = $service->syncForUser($this->googleEmail);
-
-    expect($stats['deleted'])->toBe(1);
-    $this->assertDatabaseMissing('soli_google_contact_syncs', [
-        'relatie_id' => $relatie->id,
-    ]);
-});
-
-// --- syncForUser: externally deleted contact ---
-
-test('syncForUser handles externally deleted contact by re-creating', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Jan', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'jan@example.com']);
-
-    GoogleContactSync::create([
-        'relatie_id' => $relatie->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c-deleted',
-        'data_hash' => 'stale-hash',
-    ]);
-
-    $newPerson = new Person;
-    $newPerson->setResourceName('people/c-new');
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->once()->andReturn([$newPerson]);
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $stats = $service->syncForUser($this->googleEmail);
-
-    expect($stats['created'])->toBe(1);
-    $this->assertDatabaseHas('soli_google_contact_syncs', [
-        'relatie_id' => $relatie->id,
-        'google_resource_name' => 'people/c-new',
-    ]);
-});
-
-// --- computeDataHash ---
-
-test('computeDataHash changes when name changes', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Jan', 'achternaam' => 'Jansen']);
-    $relatie->load(['emails', 'onderdelen', 'types']);
-
-    $service = app(GoogleContactSyncService::class);
-    $hash1 = $service->computeDataHash($relatie);
-
-    $relatie->voornaam = 'Piet';
-    $hash2 = $service->computeDataHash($relatie);
-
-    expect($hash1)->not->toBe($hash2);
-});
-
-test('computeDataHash changes when email changes', function () {
-    $relatie = Relatie::factory()->create();
-    $relatie->load(['emails', 'onderdelen', 'types']);
-
-    $service = app(GoogleContactSyncService::class);
-    $hash1 = $service->computeDataHash($relatie);
-
-    $relatie->emails()->create(['email' => 'new@example.com']);
-    $relatie->load('emails');
-    $hash2 = $service->computeDataHash($relatie);
-
-    expect($hash1)->not->toBe($hash2);
-});
-
-test('computeDataHash changes when onderdeel changes', function () {
-    $relatie = Relatie::factory()->create();
-    $onderdeel = Onderdeel::factory()->create(['type' => 'muziekgroep']);
-    $relatie->load(['emails', 'onderdelen', 'types']);
-
-    $service = app(GoogleContactSyncService::class);
-    $hash1 = $service->computeDataHash($relatie);
-
-    $relatie->onderdelen()->attach($onderdeel->id, ['van' => now()->subYear()->toDateString()]);
-    $relatie->load('onderdelen');
-    $hash2 = $service->computeDataHash($relatie);
-
-    expect($hash1)->not->toBe($hash2);
-});
-
-// --- Contact groups ---
-
-test('contact groups created for muziekgroep only', function () {
-    $muziekgroep1 = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Test Orkest']);
-    $muziekgroep2 = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Test Ensemble']);
-    $commissie = Onderdeel::factory()->create(['type' => 'commissie', 'naam' => 'Test Commissie']);
-    $bestuur = Onderdeel::factory()->create(['type' => 'bestuur', 'naam' => 'Test Bestuur']);
-
-    // Create one active relatie so there's something to sync
-    Relatie::factory()->create();
-
-    $groupOrkest = new ContactGroup;
-    $groupOrkest->setResourceName('contactGroups/muziekgroep1');
-    $groupOrkest->setName('Soli - Test Orkest');
-
-    $groupEnsemble = new ContactGroup;
-    $groupEnsemble->setResourceName('contactGroups/muziekgroep2');
-    $groupEnsemble->setName('Soli - Test Ensemble');
-
-    $createdPerson = new Person;
-    $createdPerson->setResourceName('people/c1');
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')
-        ->with($this->mockService, 'Soli - Test Orkest')
-        ->once()
-        ->andReturn($groupOrkest);
-    $this->mockApiClient->shouldReceive('createContactGroup')
-        ->with($this->mockService, 'Soli - Test Ensemble')
-        ->once()
-        ->andReturn($groupEnsemble);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->andReturn([$createdPerson]);
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $service->syncForUser($this->googleEmail);
-
-    // Groups created for muziekgroep onderdelen
-    $this->assertDatabaseHas('soli_google_contact_groups', ['onderdeel_id' => $muziekgroep1->id]);
-    $this->assertDatabaseHas('soli_google_contact_groups', ['onderdeel_id' => $muziekgroep2->id]);
-
-    // No groups for commissie or bestuur
-    $this->assertDatabaseMissing('soli_google_contact_groups', ['onderdeel_id' => $commissie->id]);
-    $this->assertDatabaseMissing('soli_google_contact_groups', ['onderdeel_id' => $bestuur->id]);
-});
-
-test('computeDataHash changes when type changes', function () {
-    $relatie = Relatie::factory()->create();
-    $type = RelatieType::factory()->create(['naam' => 'lid']);
-    $relatie->load(['emails', 'onderdelen', 'types']);
-
-    $service = app(GoogleContactSyncService::class);
-    $hash1 = $service->computeDataHash($relatie);
-
-    $relatie->types()->attach($type->id, ['van' => now()->subYear()->toDateString()]);
-    $relatie->load('types');
-    $hash2 = $service->computeDataHash($relatie);
-
-    expect($hash1)->not->toBe($hash2);
-});
-
-test('stale contact groups are cleaned up', function () {
-    // Create an onderdeel that was previously active and has a group, but is now inactive
-    $inactiveOnderdeel = Onderdeel::factory()->create(['type' => 'muziekgroep', 'actief' => false, 'naam' => 'Oud Orkest']);
-
-    GoogleContactGroup::create([
-        'onderdeel_id' => $inactiveOnderdeel->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'contactGroups/stale1',
-    ]);
-
-    // Create an active relatie so syncForUser processes properly
-    Relatie::factory()->create();
-
-    $createdPerson = new Person;
-    $createdPerson->setResourceName('people/c1');
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->andReturn([$createdPerson]);
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->with($this->mockService, 'contactGroups/stale1')->once();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $service->syncForUser($this->googleEmail);
-
-    $this->assertDatabaseMissing('soli_google_contact_groups', [
-        'onderdeel_id' => $inactiveOnderdeel->id,
-    ]);
-});
-
-// --- Type contact groups ---
-
-test('contact type groups created for all relatie types', function () {
-    $lid = RelatieType::factory()->create(['naam' => 'lid']);
-    $donateur = RelatieType::factory()->create(['naam' => 'donateur']);
-
-    Relatie::factory()->create();
-
-    $groupLid = new ContactGroup;
-    $groupLid->setResourceName('contactGroups/lid1');
-    $groupLid->setName('Soli - Lid');
-
-    $groupDonateur = new ContactGroup;
-    $groupDonateur->setResourceName('contactGroups/donateur1');
-    $groupDonateur->setName('Soli - Donateur');
-
-    $createdPerson = new Person;
-    $createdPerson->setResourceName('people/c1');
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')
-        ->with($this->mockService, 'Soli - Lid')
-        ->once()
-        ->andReturn($groupLid);
-    $this->mockApiClient->shouldReceive('createContactGroup')
-        ->with($this->mockService, 'Soli - Donateur')
-        ->once()
-        ->andReturn($groupDonateur);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->andReturn([$createdPerson]);
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $service->syncForUser($this->googleEmail);
-
-    $this->assertDatabaseHas('soli_google_contact_type_groups', ['relatie_type_id' => $lid->id]);
-    $this->assertDatabaseHas('soli_google_contact_type_groups', ['relatie_type_id' => $donateur->id]);
-});
-
-test('stale contact type groups are cleaned up via cascade delete', function () {
-    // With cascadeOnDelete, deleting a RelatieType auto-removes its GoogleContactTypeGroup
-    $oldType = RelatieType::factory()->create(['naam' => 'oud_type']);
-
-    GoogleContactTypeGroup::create([
-        'relatie_type_id' => $oldType->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'contactGroups/staleType1',
-    ]);
-
-    $this->assertDatabaseHas('soli_google_contact_type_groups', [
-        'relatie_type_id' => $oldType->id,
-    ]);
-
-    $oldType->delete();
-
-    $this->assertDatabaseMissing('soli_google_contact_type_groups', [
-        'relatie_type_id' => $oldType->id,
-    ]);
-});
-
-// --- Error tracking: batch create failure ---
-
-test('syncForUser tracks batch create failure in stats', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Jan', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'jan@example.com']);
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')
-        ->once()
-        ->andThrow(new \RuntimeException('Quota exceeded'));
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $stats = $service->syncForUser($this->googleEmail);
-
-    expect($stats['failed'])->toBe(1);
-    expect($stats['created'])->toBe(0);
-    expect($stats['errors'])->toHaveCount(1);
-    expect($stats['errors'][0])->toContain('Batch create failed');
-    expect($stats['errors'][0])->toContain('Quota exceeded');
-
-    // No sync mapping should be created for failed contacts
-    $this->assertDatabaseMissing('soli_google_contact_syncs', [
-        'relatie_id' => $relatie->id,
-    ]);
-});
-
-// --- Error tracking: batch update failure ---
-
-test('syncForUser tracks batch update failure in stats', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Jan', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'jan@example.com']);
-
-    GoogleContactSync::create([
-        'relatie_id' => $relatie->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c123',
-        'data_hash' => 'stale-hash',
-    ]);
-
-    $existingPerson = new Person;
-    $existingPerson->setResourceName('people/c123');
-    $existingPerson->setEtag('etag-abc');
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([$existingPerson]);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('getEtag')->with($existingPerson)->andReturn('etag-abc');
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')
-        ->once()
-        ->andThrow(new \RuntimeException('Rate limit exceeded'));
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $stats = $service->syncForUser($this->googleEmail);
-
-    expect($stats['failed'])->toBe(1);
-    expect($stats['updated'])->toBe(0);
-    expect($stats['errors'])->toHaveCount(1);
-    expect($stats['errors'][0])->toContain('Batch update failed');
-    expect($stats['errors'][0])->toContain('Rate limit exceeded');
-
-    // Hash should NOT be updated since the batch failed
-    $sync = GoogleContactSync::where('relatie_id', $relatie->id)->first();
-    expect($sync->data_hash)->toBe('stale-hash');
-});
-
-// --- Error tracking: batch delete failure preserves mappings ---
-
-test('syncForUser preserves sync mappings when batch delete fails', function () {
-    $relatie = Relatie::factory()->create(['actief' => false]);
-
-    GoogleContactSync::create([
-        'relatie_id' => $relatie->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c999',
-        'data_hash' => 'old-hash',
-    ]);
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')
-        ->once()
-        ->andThrow(new \RuntimeException('API error'));
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $stats = $service->syncForUser($this->googleEmail);
-
-    expect($stats['failed'])->toBe(1);
-    expect($stats['deleted'])->toBe(0);
-    expect($stats['errors'])->toHaveCount(1);
-    expect($stats['errors'][0])->toContain('Batch delete failed');
-
-    // Sync mapping should be preserved when delete fails
-    $this->assertDatabaseHas('soli_google_contact_syncs', [
-        'relatie_id' => $relatie->id,
-        'google_resource_name' => 'people/c999',
-    ]);
-});
-
-// --- syncAll: completed_with_errors status ---
-
-test('syncAll sets completed_with_errors when batches fail', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Jan', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'jan@example.com']);
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')
-        ->once()
-        ->andThrow(new \RuntimeException('Quota exceeded'));
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $summary = $service->syncAll();
-
-    expect($summary['failed'])->toBe(1);
-    expect($summary['errors'])->toHaveCount(1);
-
-    // Sync log should have completed_with_errors status
-    $this->assertDatabaseHas('soli_google_contact_sync_logs', [
-        'type' => 'full',
-        'status' => 'completed_with_errors',
-        'contacts_failed' => 1,
-    ]);
-
-    $log = GoogleContactSyncLog::latest()->first();
-    expect($log->error_message)->toContain('Quota exceeded');
-
-    // Job status should reflect the partial failure
-    $jobStatus = JobStatus::where('name', 'google-contacts-sync')->first();
-    expect($jobStatus)->not->toBeNull();
-    expect($jobStatus->status)->toBe('completed_with_errors');
-    expect($jobStatus->last_error)->toContain('Quota exceeded');
-});
-
-// --- syncAll: completed status when no errors ---
-
-test('syncAll sets completed status when all batches succeed', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Jan', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'jan@example.com']);
-
-    $createdPerson = new Person;
-    $createdPerson->setResourceName('people/c123');
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->once()->andReturn([$createdPerson]);
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $summary = $service->syncAll();
-
-    expect($summary['created'])->toBe(1);
-    expect($summary['failed'])->toBe(0);
-    expect($summary['errors'])->toBeEmpty();
-
-    // Sync log should have completed status
-    $this->assertDatabaseHas('soli_google_contact_sync_logs', [
-        'type' => 'full',
-        'status' => 'completed',
-        'contacts_created' => 1,
-        'contacts_failed' => 0,
-    ]);
-
-    $log = GoogleContactSyncLog::latest()->first();
-    expect($log->error_message)->toBeNull();
-
-    // Job status should be completed
-    $jobStatus = JobStatus::where('name', 'google-contacts-sync')->first();
-    expect($jobStatus)->not->toBeNull();
-    expect($jobStatus->status)->toBe('completed');
-    expect($jobStatus->last_error)->toBeNull();
-});
-
-// --- syncAll: errors aggregated across users ---
-
-test('syncAll aggregates errors from all workspace users', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Jan', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'jan@example.com']);
-
-    $user1 = 'user1@soli.nl';
-    $user2 = 'user2@soli.nl';
-    $mockService1 = Mockery::mock(PeopleService::class);
-    $mockService2 = Mockery::mock(PeopleService::class);
-
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$user1, $user2]);
-    $this->mockApiClient->shouldReceive('forUser')->with($user1)->andReturn($mockService1);
-    $this->mockApiClient->shouldReceive('forUser')->with($user2)->andReturn($mockService2);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    // Both users fail
-    $this->mockApiClient->shouldReceive('batchCreateContacts')
-        ->with($mockService1, Mockery::any())
-        ->andThrow(new \RuntimeException('Error for user1'));
-    $this->mockApiClient->shouldReceive('batchCreateContacts')
-        ->with($mockService2, Mockery::any())
-        ->andThrow(new \RuntimeException('Error for user2'));
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $summary = $service->syncAll();
-
-    // Errors should be aggregated from both users
-    expect($summary['errors'])->toHaveCount(2);
-    expect($summary['errors'][0])->toContain('user1@soli.nl');
-    expect($summary['errors'][1])->toContain('user2@soli.nl');
-
-    $log = GoogleContactSyncLog::latest()->first();
-    expect($log->status)->toBe('completed_with_errors');
-    expect($log->error_message)->toContain('Error for user1');
-    expect($log->error_message)->toContain('Error for user2');
-});
-
-// --- Split contacts for types with a functional email ---
-
-test('syncForUser creates a split contact for a type with a functional email', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Peter', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'peter@example.com']);
-
-    $bestuur = RelatieType::factory()->create(['naam' => 'bestuur']);
-    $relatie->types()->attach($bestuur->id, [
-        'van' => now()->subYear()->toDateString(),
-        'email' => 'voorzitter@soli.nl',
-    ]);
-
-    $groupBestuur = new ContactGroup;
-    $groupBestuur->setResourceName('contactGroups/bestuur1');
-    $groupBestuur->setName('Soli - Bestuur');
-
-    $mainPerson = new Person;
-    $mainPerson->setResourceName('people/c-main');
-    $splitPerson = new Person;
-    $splitPerson->setResourceName('people/c-split');
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')
-        ->with($this->mockService, 'Soli - Bestuur')
-        ->andReturn($groupBestuur);
-
-    // Main contact: no suffix, no email override, NOT in the bestuur group
-    $this->mockApiClient->shouldReceive('buildPerson')
-        ->withArgs(fn ($r, $groups, $suffix = null, $emails = null) => $suffix === null && $emails === null && ! in_array('contactGroups/bestuur1', $groups))
-        ->once()
-        ->andReturn(new Person);
-
-    // Split contact: suffix "Bestuur", only the functional email, only the bestuur group
-    $this->mockApiClient->shouldReceive('buildPerson')
-        ->withArgs(fn ($r, $groups, $suffix = null, $emails = null) => $suffix === 'Bestuur' && $emails === ['voorzitter@soli.nl'] && $groups === ['contactGroups/bestuur1'])
-        ->once()
-        ->andReturn(new Person);
-
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->once()->andReturn([$mainPerson, $splitPerson]);
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $service = app(GoogleContactSyncService::class);
-    $stats = $service->syncForUser($this->googleEmail);
-
-    expect($stats['created'])->toBe(2);
-    $this->assertDatabaseHas('soli_google_contact_syncs', [
-        'relatie_id' => $relatie->id,
+        'relatie_id' => $jan->id,
         'relatie_type_id' => null,
-    ]);
-    $this->assertDatabaseHas('soli_google_contact_syncs', [
-        'relatie_id' => $relatie->id,
-        'relatie_type_id' => $bestuur->id,
+        'google_user_email' => $this->account,
     ]);
 });
 
-test('syncForUser deletes the split contact when the functional email is removed', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Peter', 'achternaam' => 'Jansen']);
-    $bestuur = RelatieType::factory()->create(['naam' => 'bestuur']);
-    // Active type assignment, but no functional email (anymore)
-    $relatie->types()->attach($bestuur->id, ['van' => now()->subYear()->toDateString()]);
-    $relatie->load(['emails', 'onderdelen', 'types']);
+test('a type with a functional email puts only the split contact in that label', function () {
+    contactpersoonSetup();
 
-    $service = app(GoogleContactSyncService::class);
+    ($this->sync)();
 
-    GoogleContactSync::create([
-        'relatie_id' => $relatie->id,
-        'relatie_type_id' => null,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c-main',
-        'data_hash' => $service->computeDataHash($relatie),
-    ]);
-    GoogleContactSync::create([
-        'relatie_id' => $relatie->id,
-        'relatie_type_id' => $bestuur->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c-split',
-        'data_hash' => 'stale-split-hash',
-    ]);
-
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')->andReturn(tap(new ContactGroup, fn ($g) => $g->setResourceName('contactGroups/bestuur1')));
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')
-        ->with($this->mockService, ['people/c-split'])
-        ->once();
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $stats = $service->syncForUser($this->googleEmail);
-
-    expect($stats['deleted'])->toBe(1);
-    expect($stats['skipped'])->toBe(1);
-    $this->assertDatabaseMissing('soli_google_contact_syncs', [
-        'relatie_id' => $relatie->id,
-        'relatie_type_id' => $bestuur->id,
-    ]);
+    expect($this->google->membersOf($this->account, 'Soli - Contactpersoon'))->toBe(['Jeroen Miessen (Contactpersoon)']);
 });
 
-test('syncRelatieForUser deletes all contacts including splits when relatie is deactivated', function () {
-    $relatie = Relatie::factory()->create(['actief' => false]);
-    $bestuur = RelatieType::factory()->create(['naam' => 'bestuur']);
-    $relatie->load(['emails', 'onderdelen', 'types']);
+test('a type without a functional email labels the main contact', function () {
+    $type = RelatieType::factory()->create(['naam' => 'dirigent']);
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $jan->types()->attach($type->id, ['van' => now()->subYear()->toDateString()]);
 
-    GoogleContactSync::create([
-        'relatie_id' => $relatie->id,
-        'relatie_type_id' => null,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c-main',
-        'data_hash' => 'h1',
-    ]);
-    GoogleContactSync::create([
-        'relatie_id' => $relatie->id,
-        'relatie_type_id' => $bestuur->id,
-        'google_user_email' => $this->googleEmail,
-        'google_resource_name' => 'people/c-split',
-        'data_hash' => 'h2',
-    ]);
+    ($this->sync)();
 
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')->andReturn(tap(new ContactGroup, fn ($g) => $g->setResourceName('contactGroups/bestuur1')));
-    $this->mockApiClient->shouldReceive('deleteContact')->with($this->mockService, 'people/c-main')->once();
-    $this->mockApiClient->shouldReceive('deleteContact')->with($this->mockService, 'people/c-split')->once();
-
-    $service = app(GoogleContactSyncService::class);
-    $stats = $service->syncRelatieForUser($relatie, $this->googleEmail);
-
-    expect($stats['deleted'])->toBe(2);
-    $this->assertDatabaseMissing('soli_google_contact_syncs', ['relatie_id' => $relatie->id]);
+    expect($this->google->membersOf($this->account, 'Soli - Dirigent'))->toBe(['Jan Jansen']);
 });
 
-test('syncForUser splits only types with an email and keeps email-less type groups on the main contact', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Peter', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'peter@example.com']);
-
-    $bestuur = RelatieType::factory()->create(['naam' => 'bestuur']);
-    $lid = RelatieType::factory()->create(['naam' => 'lid']);
-    $relatie->types()->attach($bestuur->id, ['van' => now()->subYear()->toDateString(), 'email' => 'voorzitter@soli.nl']);
-    $relatie->types()->attach($lid->id, ['van' => now()->subYear()->toDateString()]);
-
-    $groups = [];
-    foreach (['Soli - Bestuur' => 'contactGroups/bestuur1', 'Soli - Lid' => 'contactGroups/lid1'] as $name => $resource) {
-        $g = new ContactGroup;
-        $g->setResourceName($resource);
-        $g->setName($name);
-        $groups[$name] = $g;
-    }
-
-    $mainPerson = new Person;
-    $mainPerson->setResourceName('people/c-main');
-    $splitPerson = new Person;
-    $splitPerson->setResourceName('people/c-split');
-
-    $this->mockApiClient->shouldReceive('forUser')->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')
-        ->andReturnUsing(fn ($service, $name) => $groups[$name]);
-
-    // Main contact: personal email untouched, lid group kept, bestuur group excluded
-    $this->mockApiClient->shouldReceive('buildPerson')
-        ->withArgs(fn ($r, $g, $suffix = null, $emails = null) => $suffix === null
-            && $emails === null
-            && in_array('contactGroups/lid1', $g)
-            && ! in_array('contactGroups/bestuur1', $g))
-        ->once()
-        ->andReturn(new Person);
-
-    // Split contact: only the bestuur group
-    $this->mockApiClient->shouldReceive('buildPerson')
-        ->withArgs(fn ($r, $g, $suffix = null, $emails = null) => $suffix === 'Bestuur'
-            && $emails === ['voorzitter@soli.nl']
-            && $g === ['contactGroups/bestuur1'])
-        ->once()
-        ->andReturn(new Person);
-
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->once()->andReturn([$mainPerson, $splitPerson]);
-    $this->mockApiClient->shouldReceive('batchUpdateContacts')->never();
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $stats = app(GoogleContactSyncService::class)->syncForUser($this->googleEmail);
-
-    expect($stats['created'])->toBe(2);
-    $this->assertDatabaseMissing('soli_google_contact_syncs', ['relatie_type_id' => $lid->id]);
-});
-
-test('syncForUser creates a split contact per type with an email', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Peter', 'achternaam' => 'Jansen']);
-    $bestuur = RelatieType::factory()->create(['naam' => 'bestuur']);
-    $dirigent = RelatieType::factory()->create(['naam' => 'dirigent']);
-    $relatie->types()->attach($bestuur->id, ['van' => now()->subYear()->toDateString(), 'email' => 'voorzitter@soli.nl']);
-    $relatie->types()->attach($dirigent->id, ['van' => now()->subYear()->toDateString(), 'email' => 'dirigent@soli.nl']);
-
-    $persons = [];
-    foreach (['people/c-main', 'people/c-s1', 'people/c-s2'] as $rn) {
-        $p = new Person;
-        $p->setResourceName($rn);
-        $persons[] = $p;
-    }
-
-    $this->mockApiClient->shouldReceive('forUser')->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')
-        ->andReturnUsing(function ($service, $name) {
-            $g = new ContactGroup;
-            $g->setResourceName('contactGroups/'.md5($name));
-            $g->setName($name);
-
-            return $g;
-        });
-    $this->mockApiClient->shouldReceive('buildPerson')->times(3)->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->once()->andReturn($persons);
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $stats = app(GoogleContactSyncService::class)->syncForUser($this->googleEmail);
-
-    expect($stats['created'])->toBe(3);
-    $this->assertDatabaseHas('soli_google_contact_syncs', ['relatie_id' => $relatie->id, 'relatie_type_id' => $bestuur->id]);
-    $this->assertDatabaseHas('soli_google_contact_syncs', ['relatie_id' => $relatie->id, 'relatie_type_id' => $dirigent->id]);
-    $this->assertDatabaseHas('soli_google_contact_syncs', ['relatie_id' => $relatie->id, 'relatie_type_id' => null]);
-});
-
-test('same type attached twice with different emails yields one split contact with both emails', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Peter', 'achternaam' => 'Jansen']);
-    $bestuur = RelatieType::factory()->create(['naam' => 'bestuur']);
-    $onderdeel1 = Onderdeel::factory()->create();
-    $onderdeel2 = Onderdeel::factory()->create();
-    $relatie->types()->attach($bestuur->id, ['van' => now()->subYear()->toDateString(), 'email' => 'voorzitter@soli.nl', 'onderdeel_id' => $onderdeel1->id]);
-    $relatie->types()->attach($bestuur->id, ['van' => now()->subYear()->toDateString(), 'email' => 'secretaris@soli.nl', 'onderdeel_id' => $onderdeel2->id]);
-
-    $mainPerson = new Person;
-    $mainPerson->setResourceName('people/c-main');
-    $splitPerson = new Person;
-    $splitPerson->setResourceName('people/c-split');
-
-    $this->mockApiClient->shouldReceive('forUser')->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')
-        ->andReturnUsing(function ($service, $name) {
-            $g = new ContactGroup;
-            $g->setResourceName('contactGroups/'.md5($name));
-
-            return $g;
-        });
-    $this->mockApiClient->shouldReceive('buildPerson')
-        ->withArgs(fn ($r, $g, $suffix = null, $emails = null) => $suffix === null && $emails === null)
-        ->once()
-        ->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('buildPerson')
-        ->withArgs(fn ($r, $g, $suffix = null, $emails = null) => $suffix === 'Bestuur'
-            && $emails === ['secretaris@soli.nl', 'voorzitter@soli.nl'])
-        ->once()
-        ->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->once()->andReturn([$mainPerson, $splitPerson]);
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $stats = app(GoogleContactSyncService::class)->syncForUser($this->googleEmail);
-
-    expect($stats['created'])->toBe(2);
-    expect(GoogleContactSync::where('relatie_id', $relatie->id)->whereNotNull('relatie_type_id')->count())->toBe(1);
-});
-
-test('an expired type assignment with an email does not create a split contact', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Peter', 'achternaam' => 'Jansen']);
-    $bestuur = RelatieType::factory()->create(['naam' => 'bestuur']);
-    $relatie->types()->attach($bestuur->id, [
+test('an expired type assignment gives no label and no split contact', function () {
+    $type = RelatieType::factory()->create(['naam' => 'contactpersoon']);
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $jan->types()->attach($type->id, [
         'van' => now()->subYears(2)->toDateString(),
-        'tot' => now()->subYear()->toDateString(),
-        'email' => 'voorzitter@soli.nl',
+        'tot' => now()->subDay()->toDateString(),
+        'email' => 'funband@soli.nl',
     ]);
 
-    $mainPerson = new Person;
-    $mainPerson->setResourceName('people/c-main');
+    ($this->sync)();
 
-    $this->mockApiClient->shouldReceive('forUser')->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$this->googleEmail]);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')
-        ->andReturnUsing(function ($service, $name) {
-            $g = new ContactGroup;
-            $g->setResourceName('contactGroups/'.md5($name));
-
-            return $g;
-        });
-    $this->mockApiClient->shouldReceive('buildPerson')->once()->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->once()->andReturn([$mainPerson]);
-    $this->mockApiClient->shouldReceive('batchDeleteContacts')->never();
-    $this->mockApiClient->shouldReceive('deleteContactGroup')->never();
-
-    $stats = app(GoogleContactSyncService::class)->syncForUser($this->googleEmail);
-
-    expect($stats['created'])->toBe(1);
-    $this->assertDatabaseMissing('soli_google_contact_syncs', ['relatie_type_id' => $bestuur->id]);
+    expect($this->google->membersOf($this->account, 'Soli - Contactpersoon'))->toBeEmpty()
+        ->and($this->google->contacts[$this->account])->toHaveCount(1);
 });
 
-test('syncRelatieForUser creates a split contact for a type with a functional email', function () {
-    $relatie = Relatie::factory()->create(['voornaam' => 'Peter', 'achternaam' => 'Jansen']);
-    $relatie->emails()->create(['email' => 'peter@example.com']);
-    $bestuur = RelatieType::factory()->create(['naam' => 'bestuur']);
-    $relatie->types()->attach($bestuur->id, ['van' => now()->subYear()->toDateString(), 'email' => 'voorzitter@soli.nl']);
-    $relatie->load(['emails', 'onderdelen', 'types']);
+test('adding a functional email moves the label from the main to the split contact', function () {
+    $type = RelatieType::factory()->create(['naam' => 'contactpersoon']);
+    $jeroen = relatieWithEmail('Jeroen', 'Miessen', 'jeroen@example.com');
+    $jeroen->types()->attach($type->id, ['van' => now()->subYear()->toDateString()]);
+    ($this->sync)();
+    expect($this->google->membersOf($this->account, 'Soli - Contactpersoon'))->toBe(['Jeroen Miessen']);
 
-    $mainPerson = new Person;
-    $mainPerson->setResourceName('people/c-main');
-    $splitPerson = new Person;
-    $splitPerson->setResourceName('people/c-split');
+    $jeroen->types()->updateExistingPivot($type->id, ['email' => 'funband@soli.nl']);
+    $stats = ($this->sync)();
 
-    $this->mockApiClient->shouldReceive('forUser')->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')
-        ->andReturnUsing(function ($service, $name) {
-            $g = new ContactGroup;
-            $g->setResourceName('contactGroups/'.md5($name));
-
-            return $g;
-        });
-    $this->mockApiClient->shouldReceive('buildPerson')->twice()->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('createContact')->twice()->andReturn($mainPerson, $splitPerson);
-    $this->mockApiClient->shouldReceive('deleteContact')->never();
-
-    $stats = app(GoogleContactSyncService::class)->syncRelatieForUser($relatie, $this->googleEmail);
-
-    expect($stats['created'])->toBe(2);
-    $this->assertDatabaseHas('soli_google_contact_syncs', ['relatie_id' => $relatie->id, 'relatie_type_id' => null]);
-    $this->assertDatabaseHas('soli_google_contact_syncs', ['relatie_id' => $relatie->id, 'relatie_type_id' => $bestuur->id]);
+    expect($this->google->membersOf($this->account, 'Soli - Contactpersoon'))->toBe(['Jeroen Miessen (Contactpersoon)'])
+        ->and($stats['updated'])->toBe(1)
+        ->and($stats['created'])->toBe(1);
 });
 
-test('computeDataHash changes when a type functional email changes', function () {
-    $relatie = Relatie::factory()->create();
-    $type = RelatieType::factory()->create(['naam' => 'bestuur']);
-    $relatie->types()->attach($type->id, ['van' => now()->subYear()->toDateString(), 'email' => 'a@soli.nl']);
-    $relatie->load(['emails', 'onderdelen', 'types']);
+test('removing the functional email deletes the split contact', function () {
+    [$type, $jeroen] = contactpersoonSetup();
+    ($this->sync)();
 
+    $jeroen->types()->updateExistingPivot($type->id, ['email' => null]);
+    $stats = ($this->sync)();
+
+    expect($stats['deleted'])->toBe(1)
+        ->and($this->google->membersOf($this->account, 'Soli - Contactpersoon'))->toBe(['Jeroen Miessen'])
+        ->and(GoogleContactSync::whereNotNull('relatie_type_id')->count())->toBe(0);
+});
+
+test('a deactivated relatie loses all its contacts', function () {
+    [, $jeroen] = contactpersoonSetup();
+    ($this->sync)();
+
+    $jeroen->update(['actief' => false]);
+    $stats = ($this->sync)();
+
+    expect($stats['deleted'])->toBe(2)
+        ->and($this->google->contacts[$this->account])->toBeEmpty()
+        ->and(GoogleContactSync::count())->toBe(0);
+});
+
+test('a changed name or email is written to Google', function () {
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    ($this->sync)();
+
+    $jan->update(['achternaam' => 'Pietersen']);
+    $jan->emails()->first()->update(['email' => 'jan@soli.nl']);
+    $stats = ($this->sync)();
+
+    $contact = array_values($this->google->contacts[$this->account])[0];
+    expect($stats['updated'])->toBe(1)
+        ->and($contact->getNames()[0]->getFamilyName())->toBe('Pietersen')
+        ->and($contact->getEmailAddresses()[0]->getValue())->toBe('jan@soli.nl');
+});
+
+// --- drift in Google is repaired ---
+
+test('a contact edited by hand in Google is put back', function () {
+    relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    ($this->sync)();
+
+    $contact = array_values($this->google->contacts[$this->account])[0];
+    $contact->getNames()[0]->setGivenName('Johannes');
+
+    $stats = ($this->sync)();
+
+    expect($stats['updated'])->toBe(1)
+        ->and(array_values($this->google->contacts[$this->account])[0]->getNames()[0]->getGivenName())->toBe('Jan');
+});
+
+test('a label removed from a contact by hand is put back', function () {
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $jan->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+    ($this->sync)();
+
+    $contact = array_values($this->google->contacts[$this->account])[0];
+    $contact->setMemberships([]);
+    $this->google->addGroupMemberships($contact, [GooglePeopleApiClient::MY_CONTACTS]);
+
+    ($this->sync)();
+
+    expect($this->google->membersOf($this->account, 'Soli - Harmonie'))->toBe(['Jan Jansen']);
+});
+
+test('a main contact left in a split label is taken out, as in the reported accounts', function () {
+    contactpersoonSetup();
+    ($this->sync)();
+
+    $label = $this->google->groupNamed($this->account, 'Soli - Contactpersoon');
+    $main = GoogleContactSync::whereNull('relatie_type_id')->first();
+    $this->google->addGroupMemberships($this->google->contacts[$this->account][$main->google_resource_name], [$label]);
+
+    ($this->sync)();
+
+    expect($this->google->membersOf($this->account, 'Soli - Contactpersoon'))->toBe(['Jeroen Miessen (Contactpersoon)']);
+});
+
+test('a contact deleted in Google is created again', function () {
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    ($this->sync)();
+    $this->google->contacts[$this->account] = [];
+
+    $stats = ($this->sync)();
+
+    expect($stats['created'])->toBe(1)
+        ->and($this->google->contacts[$this->account])->toHaveCount(1)
+        ->and(GoogleContactSync::where('relatie_id', $jan->id)->count())->toBe(1);
+});
+
+test('drift is left to the full sync: the single-relatie sync skips on the hash, the full sync repairs', function () {
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $jan->load(['emails', 'onderdelen', 'types']);
     $service = app(GoogleContactSyncService::class);
-    $hash1 = $service->computeDataHash($relatie);
+    $service->syncRelatieForUser($jan, $this->account);
 
-    $relatie->types()->updateExistingPivot($type->id, ['email' => 'b@soli.nl']);
-    $relatie->load('types');
-    $hash2 = $service->computeDataHash($relatie);
+    array_values($this->google->contacts[$this->account])[0]->getNames()[0]->setGivenName('Johannes');
 
-    expect($hash1)->not->toBe($hash2);
+    expect($service->syncRelatieForUser($jan, $this->account)['skipped'])->toBe(1);
+    expect(($this->sync)()['updated'])->toBe(1)
+        ->and(array_values($this->google->contacts[$this->account])[0]->getNames()[0]->getGivenName())->toBe('Jan');
 });
 
-// --- JobStatus model ---
+test('orphaned contacts carrying our tag are deleted', function () {
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    ($this->sync)();
+
+    $orphan = $this->google->seedContact($this->account, $this->google->buildPerson($jan->load('emails')));
+    $stats = ($this->sync)();
+
+    expect($stats['deleted'])->toBe(1)
+        ->and($this->google->contacts[$this->account])->toHaveCount(1)
+        ->and($this->google->contacts[$this->account])->not->toHaveKey($orphan);
+});
+
+// --- the user's own data ---
+
+test('a user\'s own contact is never changed or deleted', function () {
+    relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $own = $this->google->seedContact($this->account, ownContact('Tante', 'Truus', 'truus@example.com'));
+
+    ($this->sync)();
+    ($this->sync)();
+
+    expect($this->google->contacts[$this->account])->toHaveKey($own)
+        ->and($this->google->contacts[$this->account][$own]->getNames()[0]->getGivenName())->toBe('Tante');
+});
+
+test('a user\'s own contact is taken out of our labels but kept', function () {
+    Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    ($this->sync)();
+
+    $label = $this->google->groupNamed($this->account, 'Soli - Harmonie');
+    $ownLabel = $this->google->seedGroup($this->account, 'Familie');
+    $person = ownContact('Tante', 'Truus', 'truus@example.com');
+    $this->google->addGroupMemberships($person, [$label, $ownLabel]);
+    $own = $this->google->seedContact($this->account, $person);
+
+    ($this->sync)();
+
+    expect($this->google->membersOf($this->account, 'Soli - Harmonie'))->toBeEmpty()
+        ->and($this->google->membersOf($this->account, 'Familie'))->toBe(['Tante Truus'])
+        ->and($this->google->contacts[$this->account])->toHaveKey($own);
+});
+
+test('a user\'s own label and star on one of our contacts survive an update', function () {
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    ($this->sync)();
+
+    $ownLabel = $this->google->seedGroup($this->account, 'Familie');
+    $contact = array_values($this->google->contacts[$this->account])[0];
+    $this->google->addGroupMemberships($contact, [$ownLabel, 'contactGroups/starred']);
+
+    $this->google->writes = [];
+    ($this->sync)();
+    expect($this->google->writes)->toBeEmpty();
+
+    $jan->update(['achternaam' => 'Pietersen']);
+    ($this->sync)();
+
+    $groups = $this->google->groupResourceNames(array_values($this->google->contacts[$this->account])[0]);
+    expect($groups)->toContain($ownLabel)->toContain('contactGroups/starred');
+});
+
+// --- labels are owned by the administration ---
+
+test('labels exist for active muziekgroepen and all relatie types only', function () {
+    Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    Onderdeel::factory()->create(['type' => 'commissie', 'naam' => 'Feestcommissie']);
+    RelatieType::factory()->create(['naam' => 'dirigent']);
+
+    ($this->sync)();
+
+    expect($this->google->groupNamed($this->account, 'Soli - Harmonie'))->not->toBeNull()
+        ->and($this->google->groupNamed($this->account, 'Soli - Dirigent'))->not->toBeNull()
+        ->and($this->google->groupNamed($this->account, 'Soli - Feestcommissie'))->toBeNull()
+        ->and(GoogleContactGroup::count())->toBe(1);
+});
+
+test('a label deleted in Google is created again and filled', function () {
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $jan->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+    ($this->sync)();
+
+    $this->google->deleteContactGroup($this->google->forUser($this->account), $this->google->groupNamed($this->account, 'Soli - Harmonie'));
+    ($this->sync)();
+
+    expect($this->google->membersOf($this->account, 'Soli - Harmonie'))->toBe(['Jan Jansen'])
+        ->and(GoogleContactGroup::first()->google_resource_name)->toBe($this->google->groupNamed($this->account, 'Soli - Harmonie'));
+});
+
+test('a renamed onderdeel renames its label and keeps the members', function () {
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $jan->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+    ($this->sync)();
+
+    $orkest->update(['naam' => 'Harmonieorkest']);
+    ($this->sync)();
+
+    expect($this->google->groupNamed($this->account, 'Soli - Harmonie'))->toBeNull()
+        ->and($this->google->membersOf($this->account, 'Soli - Harmonieorkest'))->toBe(['Jan Jansen']);
+});
+
+test('a label renamed by hand in Google gets its name back', function () {
+    Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    ($this->sync)();
+
+    $resourceName = $this->google->groupNamed($this->account, 'Soli - Harmonie');
+    $this->google->groups[$this->account][$resourceName]->setName('Mijn orkest');
+    ($this->sync)();
+
+    expect($this->google->groups[$this->account][$resourceName]->getName())->toBe('Soli - Harmonie');
+});
+
+test('a Soli label the administration does not know is deleted, other labels stay', function () {
+    $this->google->seedGroup($this->account, 'Soli - Oud Ensemble');
+    $this->google->seedGroup($this->account, 'Familie');
+
+    ($this->sync)();
+
+    expect($this->google->groupNamed($this->account, 'Soli - Oud Ensemble'))->toBeNull()
+        ->and($this->google->groupNamed($this->account, 'Familie'))->not->toBeNull();
+});
+
+test('the label of a deactivated onderdeel and of a removed type is deleted', function () {
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    $type = RelatieType::factory()->create(['naam' => 'dirigent']);
+    ($this->sync)();
+
+    $orkest->update(['actief' => false]);
+    $type->delete();
+    ($this->sync)();
+
+    expect($this->google->groupNamed($this->account, 'Soli - Harmonie'))->toBeNull()
+        ->and($this->google->groupNamed($this->account, 'Soli - Dirigent'))->toBeNull()
+        ->and(GoogleContactGroup::count())->toBe(0)
+        ->and(GoogleContactTypeGroup::where('relatie_type_id', $type->id)->count())->toBe(0);
+});
+
+test('an existing label with the right name is adopted instead of duplicated', function () {
+    Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    $existing = $this->google->seedGroup($this->account, 'Soli - Harmonie');
+
+    ($this->sync)();
+
+    expect(GoogleContactGroup::first()->google_resource_name)->toBe($existing)
+        ->and(collect($this->google->groups[$this->account])->filter(fn ($g) => $g->getName() === 'Soli - Harmonie'))->toHaveCount(1);
+});
+
+test('a label that cannot be renamed stays in use', function () {
+    $orkest = Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $jan->onderdelen()->attach($orkest->id, ['van' => now()->subYear()->toDateString()]);
+    ($this->sync)();
+
+    $orkest->update(['naam' => 'Harmonieorkest']);
+    $this->google->failing['renameContactGroup'] = 'quota';
+    $stats = ($this->sync)();
+
+    expect($stats['errors'])->toHaveCount(1)
+        ->and($this->google->membersOf($this->account, 'Soli - Harmonie'))->toBe(['Jan Jansen']);
+});
+
+// --- dry run ---
+
+test('a dry run reports the work and writes nothing', function () {
+    Onderdeel::factory()->create(['type' => 'muziekgroep', 'naam' => 'Harmonie']);
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    relatieWithEmail('Piet', 'Pietersen', 'piet@example.com');
+    $this->google->seedContact($this->account, $this->google->buildPerson($jan->load('emails')), 'people/orphan');
+    $this->google->seedGroup($this->account, 'Soli - Oud Ensemble');
+
+    $lines = [];
+    $stats = app(GoogleContactSyncService::class)
+        ->withOutput(function (string $line) use (&$lines) {
+            $lines[] = $line;
+        })
+        ->syncForUser($this->account, dryRun: true);
+    $output = implode("\n", $lines);
+
+    expect($this->google->writes)->toBeEmpty()
+        ->and(GoogleContactSync::count())->toBe(0)
+        ->and(GoogleContactGroup::count())->toBe(0)
+        ->and($stats['created'])->toBe(2)
+        ->and($stats['deleted'])->toBe(1)
+        ->and($output)->toContain('Would delete 1 orphaned contacts')
+        ->and($output)->toContain('people/orphan')
+        ->and($output)->toContain("Creating label 'Soli - Harmonie'")
+        ->and($output)->toContain("Would delete label 'Soli - Oud Ensemble'");
+});
+
+// --- failures ---
+
+test('a failed batch is counted, reported and retried by the next sync', function (string $method, Closure $change) {
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    if ($method !== 'batchCreateContacts') {
+        ($this->sync)();
+    }
+    $change($jan);
+
+    $this->google->failing[$method] = 'Quota exceeded';
+    $failed = ($this->sync)();
+
+    expect($failed['failed'])->toBe(1)
+        ->and($failed['errors'][0])->toContain('Quota exceeded');
+
+    $this->google->failing = [];
+    $retried = ($this->sync)();
+
+    expect($retried['failed'])->toBe(0)
+        ->and($retried['created'] + $retried['updated'] + $retried['deleted'])->toBe(1);
+})->with([
+    'create' => ['batchCreateContacts', fn ($jan) => null],
+    'update' => ['batchUpdateContacts', fn ($jan) => $jan->update(['achternaam' => 'Pietersen'])],
+    'delete' => ['batchDeleteContacts', fn ($jan) => $jan->update(['actief' => false])],
+]);
+
+// --- syncAll ---
+
+test('syncAll syncs every workspace account and logs a completed run', function () {
+    relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $this->google->users = ['user1@soli.nl', 'user2@soli.nl'];
+
+    $summary = app(GoogleContactSyncService::class)->syncAll();
+
+    expect($summary['users'])->toBe(2)
+        ->and($summary['created'])->toBe(1)
+        ->and($this->google->contacts['user1@soli.nl'])->toHaveCount(1)
+        ->and($this->google->contacts['user2@soli.nl'])->toHaveCount(1);
+    $this->assertDatabaseHas('soli_google_contact_sync_logs', ['type' => 'full', 'status' => 'completed', 'contacts_created' => 1]);
+    expect(JobStatus::where('name', 'google-contacts-sync')->first()->status)->toBe('completed');
+});
+
+test('syncAll reports completed_with_errors when a batch fails', function () {
+    relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $this->google->users = ['user1@soli.nl', 'user2@soli.nl'];
+    $this->google->failing['batchCreateContacts'] = 'Quota exceeded';
+
+    $summary = app(GoogleContactSyncService::class)->syncAll();
+
+    expect($summary['failed'])->toBe(1)
+        ->and($summary['errors'])->toHaveCount(2);
+
+    $log = GoogleContactSyncLog::latest('id')->first();
+    expect($log->status)->toBe('completed_with_errors')
+        ->and($log->error_message)->toContain('user1@soli.nl')->toContain('user2@soli.nl');
+
+    $jobStatus = JobStatus::where('name', 'google-contacts-sync')->first();
+    expect($jobStatus->status)->toBe('completed_with_errors')
+        ->and($jobStatus->last_error)->toContain('Quota exceeded');
+});
 
 test('JobStatus markCompletedWithErrors stores error and sets status', function () {
     $job = JobStatus::markRunning('test-job', 'Test Job');
 
-    expect($job->status)->toBe('running');
-    expect($job->last_error)->toBeNull();
-
     $job->markCompletedWithErrors('Something went wrong', ['processed' => 10, 'failed' => 2]);
 
     $job->refresh();
-    expect($job->status)->toBe('completed_with_errors');
-    expect($job->last_error)->toBe('Something went wrong');
-    expect($job->last_completed_at)->not->toBeNull();
-    expect($job->metadata)->toEqual(['processed' => 10, 'failed' => 2]);
+    expect($job->status)->toBe('completed_with_errors')
+        ->and($job->last_error)->toBe('Something went wrong')
+        ->and($job->last_completed_at)->not->toBeNull()
+        ->and($job->metadata)->toEqual(['processed' => 10, 'failed' => 2]);
 });
 
 test('JobStatus markCompleted clears previous errors', function () {
-    $job = JobStatus::markRunning('test-job', 'Test Job');
-    $job->markCompletedWithErrors('Previous error');
+    JobStatus::markRunning('test-job', 'Test Job')->markCompletedWithErrors('Previous error');
 
-    $job->refresh();
-    expect($job->last_error)->toBe('Previous error');
-
-    // Simulate a new run that succeeds
     $job = JobStatus::markRunning('test-job', 'Test Job');
     $job->markCompleted(['processed' => 10]);
 
     $job->refresh();
-    expect($job->status)->toBe('completed');
-    expect($job->last_error)->toBeNull();
+    expect($job->status)->toBe('completed')
+        ->and($job->last_error)->toBeNull();
 });
 
 // --- per-account lock ---
 
-test('syncForUser skips an account another sync holds the lock for', function () {
+test('a sync skips an account another sync holds the lock for', function () {
     config(['services.google.contacts_sync_lock_wait' => 0]);
-    Relatie::factory()->create();
-    Cache::lock('google-contacts-sync:'.$this->googleEmail, 60)->get();
+    $jan = relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    Cache::lock('google-contacts-sync:'.$this->account, 60)->get();
+    $service = app(GoogleContactSyncService::class);
 
-    $this->mockApiClient->shouldReceive('forUser')->never();
+    $full = $service->syncForUser($this->account);
+    $single = $service->syncRelatieForUser($jan, $this->account);
 
-    $stats = app(GoogleContactSyncService::class)->syncForUser($this->googleEmail);
-
-    expect($stats['created'])->toBe(0)
-        ->and($stats['errors'])->toHaveCount(1)
-        ->and($stats['errors'][0])->toContain('another sync is still running');
-});
-
-test('syncRelatieForUser skips an account another sync holds the lock for', function () {
-    config(['services.google.contacts_sync_lock_wait' => 0]);
-    $relatie = Relatie::factory()->create();
-    Cache::lock('google-contacts-sync:'.$this->googleEmail, 60)->get();
-
-    $this->mockApiClient->shouldReceive('forUser')->never();
-
-    $stats = app(GoogleContactSyncService::class)->syncRelatieForUser($relatie, $this->googleEmail);
-
-    expect($stats['errors'])->toHaveCount(1);
+    expect($full['errors'][0])->toContain('another sync is still running')
+        ->and($single['errors'])->toHaveCount(1)
+        ->and($this->google->writes)->toBeEmpty();
 });
 
 test('a dry run ignores the account lock', function () {
     config(['services.google.contacts_sync_lock_wait' => 0]);
-    Relatie::factory()->create();
-    Cache::lock('google-contacts-sync:'.$this->googleEmail, 60)->get();
+    relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    Cache::lock('google-contacts-sync:'.$this->account, 60)->get();
 
-    $this->mockApiClient->shouldReceive('forUser')->once()->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-
-    $stats = app(GoogleContactSyncService::class)->syncForUser($this->googleEmail, dryRun: true);
+    $stats = app(GoogleContactSyncService::class)->syncForUser($this->account, dryRun: true);
 
     expect($stats['created'])->toBe(1)
         ->and($stats['errors'])->toBeEmpty();
 });
 
 test('the account lock is released after a sync, also when it throws', function () {
-    $this->mockApiClient->shouldReceive('forUser')->once()->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
+    ($this->sync)();
+    expect(Cache::lock('google-contacts-sync:'.$this->account, 60)->get())->toBeTrue();
+    Cache::lock('google-contacts-sync:'.$this->account)->forceRelease();
 
-    app(GoogleContactSyncService::class)->syncForUser($this->googleEmail);
+    $broken = Mockery::mock(GooglePeopleApiClient::class);
+    $broken->shouldReceive('forUser')->andThrow(new RuntimeException('API down'));
+    $this->app->instance(GooglePeopleApiClient::class, $broken);
 
-    expect(Cache::lock('google-contacts-sync:'.$this->googleEmail, 60)->get())->toBeTrue();
-    Cache::lock('google-contacts-sync:'.$this->googleEmail)->forceRelease();
-
-    $this->mockApiClient->shouldReceive('forUser')->andThrow(new RuntimeException('API down'));
-
-    expect(fn () => app(GoogleContactSyncService::class)->syncForUser($this->googleEmail))
-        ->toThrow(RuntimeException::class);
-    expect(Cache::lock('google-contacts-sync:'.$this->googleEmail, 60)->get())->toBeTrue();
+    expect(fn () => app(GoogleContactSyncService::class)->syncForUser($this->account))->toThrow(RuntimeException::class);
+    expect(Cache::lock('google-contacts-sync:'.$this->account, 60)->get())->toBeTrue();
 });
 
 test('syncAll still syncs the other accounts when one is locked', function () {
     config(['services.google.contacts_sync_lock_wait' => 0]);
-    Relatie::factory()->create();
-    $locked = 'locked@soli.nl';
-    Cache::lock('google-contacts-sync:'.$locked, 60)->get();
-
-    $createdPerson = new Person;
-    $createdPerson->setResourceName('people/c1');
-
-    $this->mockApiClient->shouldReceive('getWorkspaceUsers')->andReturn([$locked, $this->googleEmail]);
-    $this->mockApiClient->shouldReceive('forUser')->with($locked)->never();
-    $this->mockApiClient->shouldReceive('forUser')->with($this->googleEmail)->andReturn($this->mockService);
-    $this->mockApiClient->shouldReceive('listContactGroups')->andReturn([]);
-    $this->mockApiClient->shouldReceive('createContactGroup')->andReturn(new ContactGroup);
-    $this->mockApiClient->shouldReceive('listManagedContacts')->andReturn([]);
-    $this->mockApiClient->shouldReceive('buildPerson')->andReturn(new Person);
-    $this->mockApiClient->shouldReceive('batchCreateContacts')->once()->andReturn([$createdPerson]);
+    relatieWithEmail('Jan', 'Jansen', 'jan@example.com');
+    $this->google->users = ['locked@soli.nl', $this->account];
+    Cache::lock('google-contacts-sync:locked@soli.nl', 60)->get();
 
     app(GoogleContactSyncService::class)->syncAll();
 
-    $this->assertDatabaseHas('soli_google_contact_syncs', ['google_user_email' => $this->googleEmail]);
-    $this->assertDatabaseMissing('soli_google_contact_syncs', ['google_user_email' => $locked]);
+    $this->assertDatabaseHas('soli_google_contact_syncs', ['google_user_email' => $this->account]);
+    $this->assertDatabaseMissing('soli_google_contact_syncs', ['google_user_email' => 'locked@soli.nl']);
     expect(GoogleContactSyncLog::latest('id')->first()->status)->toBe('completed_with_errors');
 });

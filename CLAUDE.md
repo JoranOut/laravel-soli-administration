@@ -298,9 +298,9 @@ Syncs active relaties as Google Contacts to all Workspace users under `soli.nl`.
 
 **Triggers:** Manual via `POST /admin/google-contacts-sync`, automatic `.afterResponse()` from RelatieController, RelatieTypeController, RelatieLidmaatschapController.
 
-**Change detection:** SHA-256 hash of name/emails/active onderdelen/active type assignments. Same hash → skip. Rename a hash key to force full re-sync.
+**Change detection:** the full sync (nightly, and the manual button) compares what it wants with what Google holds (name, emails, `clientData`, our labels) and writes only the difference, so a second run writes nothing and drift in Google is repaired. The single-relatie sync that fires on edits skips on `data_hash` and the stored label rows, so an edit that changes nothing we sync makes no Google call at all; anything it misses waits for the next full sync. The hash is taken over the contact as it would be sent, not over relatie fields, so it cannot miss a field.
 
-**Contact groups:** Prefixed `"Soli - "`. Onderdeel groups only for `CONTACT_GROUP_TYPES` (currently `muziekgroep`). Type groups for all relatie types. Per-user, lazily created, auto-cleaned.
+**Labels are owned by this app.** Every label named `"Soli - ..."` in an account follows the administration: created, renamed (also back, after a rename by hand), deleted when no active onderdeel or type stands behind it, and recreated when a user deleted it. Onderdeel labels only for `CONTACT_GROUP_TYPES` (currently `muziekgroep`), type labels for all relatie types. Membership is owned too: the full sync takes a user's own contact out of a Soli label (the contact itself is left alone) and deletes contacts with our tag that no sync row points to. Labels that are not ours, and the star, are kept on our contacts.
 
 **Split contacts:** Google group membership is per contact, not per email, so a type assignment with a functional email (pivot `email` on relatie↔type) gets its own contact — "Peter Jansen (Bestuur)" with only that email, member of only that type's group. The main contact keeps personal emails and all other groups, and is excluded from type groups that have a split. Sync rows are keyed (relatie_id, relatie_type_id, google_user_email); `relatie_type_id = null` is the main contact.
 
@@ -308,6 +308,8 @@ Syncs active relaties as Google Contacts to all Workspace users under `soli.nl`.
 - Stats use first user's counts (syncAll) or max (syncRelatie) — same relaties sync to every user, don't multiply
 - `clientData` tags contacts with `managed_by=soli_admin` + `relatie_id` — prevents touching personal contacts
 - Deleted Google contact with existing sync record → recreated, not skipped
+- `sync:google-contacts --dry-run --show-errors` reads Google and lists per account what would change, orphans and labels included; it writes nothing
+- Tests run against `tests/Fakes/FakeGooglePeopleApiClient`, an in-memory account that records writes; assert on `->writes` for idempotency
 
 ---
 
