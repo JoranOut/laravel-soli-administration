@@ -56,7 +56,6 @@ export default function Login({ status, canResetPassword }: Props) {
     return (
         <AuthLayout
             title={t('Log in to your account')}
-            description={t('Enter your email and password below to log in')}
             illustration={illustration}
         >
             <Head title={t('Log in')} />
