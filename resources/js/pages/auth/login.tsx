@@ -1,4 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { Info } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
@@ -6,9 +7,18 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Popover,
+    PopoverContent,
+    PopoverDescription,
+    PopoverHeader,
+    PopoverTitle,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import { Spinner } from '@/components/ui/spinner';
 import { useTranslation } from '@/hooks/use-translation';
 import AuthLayout from '@/layouts/auth-layout';
+import illustration from '../../../images/login-illustration.webp';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -47,6 +57,7 @@ export default function Login({ status, canResetPassword }: Props) {
         <AuthLayout
             title={t('Log in to your account')}
             description={t('Enter your email and password below to log in')}
+            illustration={illustration}
         >
             <Head title={t('Log in')} />
 
@@ -62,9 +73,59 @@ export default function Login({ status, canResetPassword }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    {t('Email address')}
-                                </Label>
+                                <div className="flex items-center gap-1.5">
+                                    <Label htmlFor="email">
+                                        {t('Email address')}
+                                    </Label>
+                                    <Popover>
+                                        <PopoverTrigger
+                                            type="button"
+                                            className="rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            aria-label={t(
+                                                'Why do I log in with my email address?',
+                                            )}
+                                            data-test="login-email-info"
+                                        >
+                                            <Info className="size-4" />
+                                        </PopoverTrigger>
+                                        <PopoverContent
+                                            align="start"
+                                            className="w-80"
+                                        >
+                                            <PopoverHeader className="gap-2">
+                                                <PopoverTitle>
+                                                    {t(
+                                                        'Log in with your email address',
+                                                    )}
+                                                </PopoverTitle>
+                                                <PopoverDescription>
+                                                    {t(
+                                                        'You now log in with your email address instead of your name. Use the address the member administration has on file for you.',
+                                                    )}
+                                                </PopoverDescription>
+                                                {canResetPassword && (
+                                                    <PopoverDescription>
+                                                        {t(
+                                                            "Don't know your password?",
+                                                        )}{' '}
+                                                        <TextLink
+                                                            href={request()}
+                                                        >
+                                                            {t(
+                                                                'Set a new password',
+                                                            )}
+                                                        </TextLink>
+                                                    </PopoverDescription>
+                                                )}
+                                                <PopoverDescription>
+                                                    {t(
+                                                        'Still stuck? Contact the secretariat.',
+                                                    )}
+                                                </PopoverDescription>
+                                            </PopoverHeader>
+                                        </PopoverContent>
+                                    </Popover>
+                                </div>
                                 <Input
                                     id="email"
                                     type="email"

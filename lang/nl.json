@@ -630,5 +630,11 @@
     "Changing a login email requires permission to manage user accounts.": "Voor het wijzigen van een inlog-e-mail is het recht nodig om gebruikersaccounts te beheren.",
     "Relation updated. The linked user account was disconnected, not deleted.": "Relatie bijgewerkt. Het gekoppelde gebruikersaccount is ontkoppeld, niet verwijderd.",
     "If an account exists for this email address, we have emailed a password reset link.": "Als er een account met dit e-mailadres bestaat, hebben we een link gestuurd om uw wachtwoord te herstellen.",
-    "Choose a tab": "Kies een tabblad"
+    "Choose a tab": "Kies een tabblad",
+    "Why do I log in with my email address?": "Waarom log ik in met mijn e-mailadres?",
+    "Log in with your email address": "Inloggen met uw e-mailadres",
+    "You now log in with your email address instead of your name. Use the address the member administration has on file for you.": "U logt voortaan in met uw e-mailadres in plaats van uw naam. Gebruik het adres dat bij de ledenadministratie bekend is.",
+    "Don't know your password?": "Weet u uw wachtwoord niet?",
+    "Set a new password": "Stel een nieuw wachtwoord in",
+    "Still stuck? Contact the secretariat.": "Lukt het niet? Neem contact op met het secretariaat."
 }

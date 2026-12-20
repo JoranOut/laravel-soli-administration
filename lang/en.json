@@ -627,5 +627,11 @@
     "Changing a login email requires permission to manage user accounts.": "Changing a login email requires permission to manage user accounts.",
     "Relation updated. The linked user account was disconnected, not deleted.": "Relation updated. The linked user account was disconnected, not deleted.",
     "If an account exists for this email address, we have emailed a password reset link.": "If an account exists for this email address, we have emailed a password reset link.",
-    "Choose a tab": "Choose a tab"
+    "Choose a tab": "Choose a tab",
+    "Why do I log in with my email address?": "Why do I log in with my email address?",
+    "Log in with your email address": "Log in with your email address",
+    "You now log in with your email address instead of your name. Use the address the member administration has on file for you.": "You now log in with your email address instead of your name. Use the address the member administration has on file for you.",
+    "Don't know your password?": "Don't know your password?",
+    "Set a new password": "Set a new password",
+    "Still stuck? Contact the secretariat.": "Still stuck? Contact the secretariat."
 }
