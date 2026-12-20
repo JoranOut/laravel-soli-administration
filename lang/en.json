@@ -11,13 +11,14 @@
     "Instruments in repair": "Instruments in repair",
 
     "Log in to your account": "Log in to your account",
-    "Enter your email and password below to log in": "Enter your email and password below to log in",
     "Log in": "Log in",
     "Email address": "Email address",
     "email@example.com": "email@example.com",
     "Password": "Password",
     "Forgot password?": "Forgot password?",
     "Remember me": "Remember me",
+    "What does remember me do?": "What does remember me do?",
+    "You stay logged in on this device for :days days, unless you log out yourself.": "You stay logged in on this device for :days days, unless you log out yourself.",
     "Don't have an account?": "Don't have an account?",
     "Sign up": "Sign up",
 

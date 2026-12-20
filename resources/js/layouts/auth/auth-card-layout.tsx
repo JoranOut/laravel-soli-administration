@@ -26,8 +26,8 @@ export default function AuthCardLayout({
                     href={home()}
                     className="flex items-center gap-2 self-center font-medium"
                 >
-                    <div className="flex h-9 w-9 items-center justify-center">
-                        <AppLogoIcon className="size-9" />
+                    <div className="flex h-24 w-24 items-center justify-center">
+                        <AppLogoIcon className="size-24" />
                     </div>
                 </Link>
 

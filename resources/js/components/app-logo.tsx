@@ -1,11 +1,11 @@
 export default function AppLogo() {
     return (
         <>
-            <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-md">
+            <div className="flex aspect-square size-16 shrink-0 items-center justify-center overflow-hidden rounded-md group-data-[collapsible=icon]:size-8">
                 <img
                     src="/logo.svg"
                     alt="Soli"
-                    className="size-8 object-contain"
+                    className="size-16 object-contain group-data-[collapsible=icon]:size-8"
                 />
             </div>
             <div className="ml-1 grid flex-1 text-left text-sm">

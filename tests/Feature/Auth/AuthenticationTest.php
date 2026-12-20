@@ -13,6 +13,13 @@ test('login screen can be rendered', function () {
     $response->assertOk();
 });
 
+test('login screen tells how many days remember me lasts', function () {
+    config(['auth.guards.web.remember' => 60 * 24 * 30]);
+
+    $this->get(route('login'))
+        ->assertInertia(fn ($page) => $page->where('rememberDays', 30));
+});
+
 test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
 

@@ -1,5 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
-import { Info } from 'lucide-react';
+import { CircleHelp, Info } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
@@ -25,9 +25,14 @@ import { request } from '@/routes/password';
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    rememberDays: number;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    rememberDays,
+}: Props) {
     const { t } = useTranslation();
     const [submitting, setSubmitting] = useState(false);
 
@@ -56,7 +61,6 @@ export default function Login({ status, canResetPassword }: Props) {
     return (
         <AuthLayout
             title={t('Log in to your account')}
-            description={t('Enter your email and password below to log in')}
             illustration={illustration}
         >
             <Head title={t('Log in')} />
@@ -175,6 +179,31 @@ export default function Login({ status, canResetPassword }: Props) {
                                 <Label htmlFor="remember">
                                     {t('Remember me')}
                                 </Label>
+                                <Popover>
+                                    <PopoverTrigger
+                                        type="button"
+                                        className="-ml-1.5 rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-label={t(
+                                            'What does remember me do?',
+                                        )}
+                                        data-test="login-remember-info"
+                                    >
+                                        <CircleHelp className="size-4" />
+                                    </PopoverTrigger>
+                                    <PopoverContent
+                                        align="start"
+                                        className="w-80"
+                                    >
+                                        <PopoverHeader>
+                                            <PopoverDescription>
+                                                {t(
+                                                    'You stay logged in on this device for :days days, unless you log out yourself.',
+                                                    { days: rememberDays },
+                                                )}
+                                            </PopoverDescription>
+                                        </PopoverHeader>
+                                    </PopoverContent>
+                                </Popover>
                             </div>
 
                             <Button
