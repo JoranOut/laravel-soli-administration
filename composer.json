@@ -97,14 +97,19 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
-        ]
+        ],
+        "pre-autoload-dump": "Google\\Task\\Composer::cleanup"
     },
     "extra": {
         "laravel": {
             "dont-discover": [
                 "laravel/passport"
             ]
-        }
+        },
+        "google/apiclient-services": [
+            "PeopleService",
+            "Directory"
+        ]
     },
     "config": {
         "optimize-autoloader": true,
