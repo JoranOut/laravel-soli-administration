@@ -177,6 +177,7 @@ export function AppSidebar() {
                     href: '/admin/google-contacts-sync',
                 },
                 { title: t('SAD Sync'), href: '/admin/sad-sync' },
+                { title: t('Updates'), href: '/admin/updates' },
             ],
         });
     }

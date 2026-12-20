@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AppUpdateController;
 use App\Http\Controllers\Admin\GoogleContactSyncController;
 use App\Http\Controllers\Admin\InstrumentBespelerController;
 use App\Http\Controllers\Admin\InstrumentController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Admin\RolePermissionController;
 use App\Http\Controllers\Admin\SadSyncController;
 use App\Http\Controllers\Admin\UserRelatieLinkController;
 use App\Http\Controllers\Admin\UserRoleController;
+use App\Models\RelatieType;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'permission:beheer.manage'])->group(function () {
@@ -48,10 +50,12 @@ Route::middleware(['auth', 'verified', 'permission:beheer.manage'])->group(funct
 
     Route::get('admin/sad-sync', [SadSyncController::class, 'index'])->name('admin.sad-sync.index');
     Route::post('admin/sad-sync', [SadSyncController::class, 'store'])->name('admin.sad-sync.store');
+    Route::get('admin/updates', [AppUpdateController::class, 'index'])->name('admin.updates.index');
+    Route::post('admin/updates', [AppUpdateController::class, 'store'])->name('admin.updates.store');
 });
 
 Route::middleware(['auth', 'verified', 'permission:relaties.view'])->group(function () {
-    Route::get('admin/relatie-types', fn () => \App\Models\RelatieType::all(['id', 'naam']))->name('admin.relatie-types.index');
+    Route::get('admin/relatie-types', fn () => RelatieType::all(['id', 'naam']))->name('admin.relatie-types.index');
 });
 
 Route::middleware(['auth', 'verified', 'permission:ledenverloop.view'])->group(function () {

@@ -356,6 +356,19 @@ Cache warming runs **after** the swap on purpose — `config:cache` bakes absolu
 
 If a deploy ever dies without rolling back (SIGKILL, runner death), `.deploy-state` is left on the server and **the next deploy refuses to start** rather than overwriting the last known-good release. Inspect, fix, then delete the file.
 
+### In-app updates (portaal.soli.nl on Antagonist)
+
+Antagonist is shared hosting: no sudo, no systemd, no supervisor, and SSH keys are bound to IP addresses, so GitHub Actions cannot push a deploy. The app updates itself instead. `deploy.yml` above stays for the Hetzner VPS until the move is done.
+
+- `release.yml` runs hourly and on dispatch. When main has moved, it builds `vendor/` and the frontend, writes `RELEASE.json` and publishes `portaal-r<commit count>.zip` as release `r<count>`.
+- `/admin/updates` (`beheer.manage`) shows the installed and the latest release. The button stores a pending `AppUpdate` and tries to start `app:update --pending` in the background with `exec`. When the host blocks that, the scheduler picks it up within a minute. The page polls every 2 seconds and shows each step and the log.
+- `app:update` (also usable over SSH, optionally with `--tag=`) downloads the zip, checks it against the SHA-256 digest GitHub reports, unpacks it to `releases/<tag>`, links `shared/.env` and `shared/storage`, checks PHP, dumps the database to `shared/storage/backups/pre-update-*.sql.gz` (last 5), migrates and warms the caches inside the new release, flips `current`, and polls `/up/release` until the web server reports the new tag. A failure before the flip deletes the new release; a failure after it flips `current` back. Migrations are not reverted, the same as with `deploy.yml`.
+- Layout under `UPDATE_ROOT`: `releases/<tag>/`, `shared/.env`, `shared/storage/`, `current -> releases/<tag>`, and the web root symlinked to `current/public`. Each release keeps a fixed path, so `config:cache` runs before the flip here, unlike in `deploy.yml`.
+- The PHP gate compares major.minor only. The host picks the patch level, and a patch pin would block every update until Antagonist caught up.
+- The updater that runs is the code of the release that is live, so a fix to `UpdateRunner` takes effect one release later.
+- Cron on the server: `* * * * * cd <UPDATE_ROOT>/current && php artisan schedule:run`. The scheduler also drains the queue (`queue:work --stop-when-empty`) when `UPDATE_ROOT` is set.
+- An update without progress for 20 minutes is marked failed on the next scheduler run. Check where `current` points before you start another one.
+
 ### PHP version
 
 `.php-version` holds the PHP patch production must run at least (`8.4.26`). The CI workflows read it through `setup-php`, which uses only the minor and installs that branch's newest patch (`update: true`; without it a pre-installed PHP stays on whatever patch the runner image shipped). `scripts/check-php-version.sh` runs in the lint job and fails when the Sail runtime in `compose.yaml`, `config.platform.php` in `composer.json` or a hard-coded `php-version:` in a workflow disagrees with the pin, or when the CI runtime is older than it.
