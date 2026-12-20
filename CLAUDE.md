@@ -368,6 +368,10 @@ The server is patched by hand, and `laravel-soli-music-library` runs on the same
 
 `config.policy.cooldown` in `composer.json` withholds versions younger than 3 days during `composer update` and `composer require`, the same window as Renovate's `minimumReleaseAge`. A hijacked release usually gets reported and pulled within that time. `composer install` from the lock is not affected. Skip it only for an urgent security fix, with `--no-cooldown`, and say so in the commit message.
 
+### Security updates in Renovate
+
+GitHub vulnerability alerts are on and `osvVulnerabilityAlerts` is set, so Renovate opens a PR marked `[SECURITY]` for an update that fixes an advisory. `vulnerabilityAlerts.minimumReleaseAge` keeps the 3-day cooldown for those PRs as well; Renovate would otherwise skip it for security updates.
+
 ### Security release not yet on Packagist
 
 Sometimes a security release is tagged on GitHub but `composer update` cannot find it yet, because Packagist or its CDN lags behind. Use this fallback only when all of these hold:
@@ -379,7 +383,7 @@ Sometimes a security release is tagged on GitHub but `composer update` cannot fi
 Then:
 
 1. In one PR, add the package's GitHub repository to `repositories` in `composer.json` (`{"type": "vcs", "url": "https://github.com/<vendor>/<package>"}`) and update the package.
-2. At the same time, open a second PR on top of the first that removes the entry again. Merge it as soon as `composer update` resolves the release from Packagist, so the repo is back on Packagist alone.
+2. At the same time, open a second PR on top of the first that removes the entry again. Merge it as soon as `composer update` resolves the release from Packagist, so the repo is back on Packagist alone. Any cleanup left over from the wait, such as advisory IDs under `config.audit.ignore`, goes in this revert PR too, so one merge leaves no trace of the bypass.
 
 A VCS entry skips Packagist, including its removal of a version that turns out to be malicious. Never get around the stuck release by ignoring the advisory.
 
