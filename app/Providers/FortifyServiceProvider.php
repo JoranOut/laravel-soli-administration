@@ -54,6 +54,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'canRegister' => Features::enabled(Features::registration()),
+            'rememberDays' => intdiv(config('auth.guards.web.remember'), 60 * 24),
             'status' => $request->session()->get('status'),
         ]));
 
