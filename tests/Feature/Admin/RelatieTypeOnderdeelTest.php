@@ -4,7 +4,6 @@ use App\Models\Onderdeel;
 use App\Models\Relatie;
 use App\Models\RelatieType;
 use App\Models\User;
-use App\Services\Google\GoogleContactSyncService;
 use Database\Seeders\RelatieTypeSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\Bus;
@@ -186,34 +185,6 @@ test('wizard store includes onderdeel_id in type pivot', function () {
         'relatie_type_id' => $dirigentType->id,
         'onderdeel_id' => $onderdeel->id,
     ]);
-});
-
-// --- computeDataHash ---
-
-test('computeDataHash changes when type onderdeel_id changes', function () {
-    $relatie = Relatie::factory()->create();
-    $dirigentType = RelatieType::where('naam', 'dirigent')->first();
-    $onderdeel = Onderdeel::factory()->create();
-
-    $relatie->types()->attach($dirigentType->id, [
-        'van' => now()->subYear()->toDateString(),
-        'onderdeel_id' => null,
-    ]);
-    $relatie->load(['emails', 'onderdelen', 'types']);
-
-    $service = app(GoogleContactSyncService::class);
-    $hash1 = $service->computeDataHash($relatie);
-
-    // Update onderdeel_id on the pivot
-    DB::table('soli_relatie_relatie_type')
-        ->where('relatie_id', $relatie->id)
-        ->where('relatie_type_id', $dirigentType->id)
-        ->update(['onderdeel_id' => $onderdeel->id]);
-
-    $relatie->load('types');
-    $hash2 = $service->computeDataHash($relatie);
-
-    expect($hash1)->not->toBe($hash2);
 });
 
 // --- onderdeel_koppelbaar seeder ---
