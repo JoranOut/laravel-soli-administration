@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\ReleaseController;
+use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ThrottleRequestsWithHigherDefault;
 use App\Http\Middleware\VerifyInstrumentsApiKey;
 use App\Http\Middleware\VerifySyncApiKey;
 use Illuminate\Foundation\Application;
@@ -22,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
+            // Stateless, so the update's health check sees which release the web server runs.
+            Route::get('up/release', ReleaseController::class)->name('release');
+
             Route::prefix('api')
                 ->middleware('api')
                 ->group(base_path('routes/api.php'));
@@ -54,12 +60,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
-            'force.json' => \App\Http\Middleware\ForceJsonResponse::class,
+            'force.json' => ForceJsonResponse::class,
             'client' => CheckToken::class,
             // Passport declares its routes with a bare `throttle`, which would
             // otherwise inherit Laravel's 60/minute default. Routes that pass
             // explicit arguments are unaffected.
-            'throttle' => \App\Http\Middleware\ThrottleRequestsWithHigherDefault::class,
+            'throttle' => ThrottleRequestsWithHigherDefault::class,
             'sync.api_key' => VerifySyncApiKey::class,
             'instruments.api_key' => VerifyInstrumentsApiKey::class,
         ]);
