@@ -329,16 +329,6 @@ export default function Updates({
                                 <ExternalLink className="size-3" />
                             </a>
                         )}
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                                router.reload({ data: { refresh: 1 } })
-                            }
-                        >
-                            <RefreshCw className="size-3.5" />
-                            {t('Check again')}
-                        </Button>
                     </span>
                 </div>
 
@@ -378,6 +368,13 @@ export default function Updates({
                             : latest && !upToDate
                               ? t('Update to :release', { release: latest.tag })
                               : t('Up to date')}
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        onClick={() => router.reload({ data: { refresh: 1 } })}
+                    >
+                        <RefreshCw className="size-4" />
+                        {t('Check again')}
                     </Button>
                 </div>
 
