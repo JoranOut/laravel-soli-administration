@@ -13,4 +13,5 @@ export type NavItem = {
     isActive?: boolean;
     children?: NavItem[];
     allLabel?: string;
+    badge?: string;
 };

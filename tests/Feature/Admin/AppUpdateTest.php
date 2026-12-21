@@ -302,3 +302,61 @@ test('the release endpoint reports the installed tag', function () {
 
     $this->getJson('/up/release')->assertExactJson(['release' => 'r1']);
 });
+
+test('the status endpoint needs beheer.manage', function () {
+    $this->getJson(route('admin.updates.status'))->assertUnauthorized();
+
+    $member = User::factory()->create()->assignRole('minimal');
+    $this->actingAs($member)->getJson(route('admin.updates.status'))->assertForbidden();
+});
+
+test('the status endpoint reports a newer release', function () {
+    updateLayout($this);
+    fakeGitHub($this, 'r2', releaseZip('r2'));
+    $admin = User::factory()->create()->assignRole('admin');
+
+    $this->actingAs($admin)->getJson(route('admin.updates.status'))
+        ->assertOk()
+        ->assertExactJson(['available' => true, 'latest' => 'r2', 'updating' => false]);
+});
+
+test('the status endpoint reports nothing when the latest release is installed', function () {
+    updateLayout($this);
+    fakeGitHub($this, 'r1', releaseZip('r1'));
+    $admin = User::factory()->create()->assignRole('admin');
+
+    $this->actingAs($admin)->getJson(route('admin.updates.status'))
+        ->assertOk()
+        ->assertJson(['available' => false, 'latest' => 'r1']);
+});
+
+test('the status endpoint stays quiet when GitHub fails', function () {
+    updateLayout($this);
+    Http::fake(['*' => Http::response('down', 502)]);
+    $admin = User::factory()->create()->assignRole('admin');
+
+    $this->actingAs($admin)->getJson(route('admin.updates.status'))
+        ->assertOk()
+        ->assertJson(['available' => false, 'latest' => null]);
+});
+
+test('the status endpoint shows no update on a checkout that is not a release', function () {
+    fakeGitHub($this, 'r2', releaseZip('r2'));
+    app()->instance(CurrentRelease::class, new CurrentRelease(sys_get_temp_dir().'/no-release-'.uniqid()));
+    $admin = User::factory()->create()->assignRole('admin');
+
+    $this->actingAs($admin)->getJson(route('admin.updates.status'))
+        ->assertOk()
+        ->assertJson(['available' => false, 'latest' => null]);
+});
+
+test('the status endpoint reports a running update', function () {
+    updateLayout($this);
+    fakeGitHub($this, 'r2', releaseZip('r2'));
+    $admin = User::factory()->create()->assignRole('admin');
+    AppUpdate::request('r2', 'r1', $admin->id, PHP_VERSION);
+
+    $this->actingAs($admin)->getJson(route('admin.updates.status'))
+        ->assertOk()
+        ->assertJson(['updating' => true]);
+});

@@ -1,15 +1,23 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    ArrowLeftRight,
+    CircleArrowUp,
+    Contact,
     Globe,
     Guitar,
+    History,
+    KeyRound,
     LayoutGrid,
+    Link2,
     ListMusic,
     Mail,
     Music,
     Music2,
-    Shield,
+    ShieldCheck,
     ShoppingCart,
+    Tags,
     User,
+    UserCog,
     UserRoundPlus,
     Users,
 } from 'lucide-react';
@@ -34,7 +42,14 @@ import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 import type { RelatieType } from '@/types/admin';
 
+type UpdateStatus = {
+    available: boolean;
+    latest: string | null;
+    updating: boolean;
+};
+
 let cachedRelatieTypes: Pick<RelatieType, 'id' | 'naam'>[] | null = null;
+let cachedUpdateStatus: UpdateStatus | null = null;
 
 export function AppSidebar() {
     const { can, canAny } = usePermissions();
@@ -42,6 +57,8 @@ export function AppSidebar() {
     const [relatieTypes, setRelatieTypes] = useState(cachedRelatieTypes ?? []);
     const { relatie_ids } = usePage().props.auth;
     const hasRelatie = relatie_ids.length > 0;
+    const canManage = can('beheer.manage');
+    const [updateStatus, setUpdateStatus] = useState(cachedUpdateStatus);
 
     useEffect(() => {
         if (cachedRelatieTypes) return;
@@ -54,6 +71,20 @@ export function AppSidebar() {
                 setRelatieTypes(data);
             });
     }, []);
+
+    useEffect(() => {
+        if (!canManage || cachedUpdateStatus) return;
+        fetch('/admin/updates/status', {
+            headers: { Accept: 'application/json' },
+        })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data: UpdateStatus | null) => {
+                if (!data) return;
+                cachedUpdateStatus = data;
+                setUpdateStatus(data);
+            })
+            .catch(() => {});
+    }, [canManage]);
 
     const mainNavItems: NavItem[] = [];
 
@@ -147,40 +178,79 @@ export function AppSidebar() {
         });
     }
 
-    const adminNavItems: NavItem[] = [];
-
     if (canAny(['instrumentsoorten.view'])) {
-        adminNavItems.push({
+        dataNavItems.push({
             title: t('Instrument types'),
             href: '/admin/instrumentsoorten',
             icon: ListMusic,
         });
     }
 
-    if (can('beheer.manage')) {
-        adminNavItems.push({
-            title: t('Authentication'),
-            href: '/admin/roles',
-            icon: Shield,
-            allLabel: t('Roles & permissions'),
-            children: [
-                { title: t('Users'), href: '/admin/users' },
-                {
-                    title: t('Relatie type roles'),
-                    href: '/admin/relatie-type-rollen',
-                },
-                { title: t('Links'), href: '/admin/koppelingen' },
-                { title: t('Activity log'), href: '/admin/activity-log' },
-                { title: t('OAuth clients'), href: '/admin/oauth-clients' },
-                {
-                    title: t('Google Contacts'),
-                    href: '/admin/google-contacts-sync',
-                },
-                { title: t('SAD Sync'), href: '/admin/sad-sync' },
-                { title: t('Updates'), href: '/admin/updates' },
-            ],
-        });
-    }
+    const accessNavItems: NavItem[] = canManage
+        ? [
+              { title: t('Users'), href: '/admin/users', icon: UserCog },
+              {
+                  title: t('Roles & permissions'),
+                  href: '/admin/roles',
+                  icon: ShieldCheck,
+              },
+              {
+                  title: t('Relatie type roles'),
+                  href: '/admin/relatie-type-rollen',
+                  icon: Tags,
+              },
+              {
+                  title: t('Account links'),
+                  href: '/admin/koppelingen',
+                  icon: Link2,
+              },
+          ]
+        : [];
+
+    const integrationNavItems: NavItem[] = canManage
+        ? [
+              {
+                  title: t('OAuth clients'),
+                  href: '/admin/oauth-clients',
+                  icon: KeyRound,
+              },
+              {
+                  title: t('Google Contacts'),
+                  href: '/admin/google-contacts-sync',
+                  icon: Contact,
+              },
+              {
+                  title: t('SAD Sync'),
+                  href: '/admin/sad-sync',
+                  icon: ArrowLeftRight,
+              },
+          ]
+        : [];
+
+    const updateLabel = updateStatus?.updating
+        ? t('Updating')
+        : t('Update available') +
+          (updateStatus?.latest ? ` · ${updateStatus.latest}` : '');
+
+    const systemNavItems: NavItem[] = canManage
+        ? [
+              {
+                  title: t('Activity log'),
+                  href: '/admin/activity-log',
+                  icon: History,
+              },
+              {
+                  title: t('Updates'),
+                  href: '/admin/updates',
+                  icon: CircleArrowUp,
+                  badge: updateStatus?.updating
+                      ? t('Updating')
+                      : updateStatus?.available
+                        ? (updateStatus.latest ?? undefined)
+                        : undefined,
+              },
+          ]
+        : [];
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -203,13 +273,42 @@ export function AppSidebar() {
                 {dataNavItems.length > 0 && (
                     <NavMain items={dataNavItems} label={t('Management')} />
                 )}
-                {adminNavItems.length > 0 && (
-                    <NavMain items={adminNavItems} label={t('System')} />
+                {accessNavItems.length > 0 && (
+                    <NavMain items={accessNavItems} label={t('Access')} />
+                )}
+                {integrationNavItems.length > 0 && (
+                    <NavMain
+                        items={integrationNavItems}
+                        label={t('Integrations')}
+                    />
+                )}
+                {systemNavItems.length > 0 && (
+                    <NavMain items={systemNavItems} label={t('System')} />
                 )}
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
+                {(updateStatus?.available || updateStatus?.updating) && (
+                    <SidebarMenu className="px-2">
+                        <SidebarMenuItem>
+                            <SidebarMenuButton
+                                asChild
+                                tooltip={{ children: updateLabel }}
+                                className="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+                            >
+                                <Link href="/admin/updates" prefetch>
+                                    <CircleArrowUp />
+                                    <span>{updateLabel}</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                )}
+                <NavFooter
+                    items={footerNavItems}
+                    label={t('Soli sites')}
+                    className="mt-auto"
+                />
                 <LocaleSwitcher />
                 <NavUser />
             </SidebarFooter>
