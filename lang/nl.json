@@ -11,13 +11,14 @@
     "Instruments in repair": "Instrumenten in reparatie",
 
     "Log in to your account": "Inloggen bij uw account",
-    "Enter your email and password below to log in": "Voer hieronder uw e-mail en wachtwoord in om in te loggen",
     "Log in": "Inloggen",
     "Email address": "E-mailadres",
     "email@example.com": "email@voorbeeld.nl",
     "Password": "Wachtwoord",
     "Forgot password?": "Wachtwoord vergeten?",
     "Remember me": "Onthoud mij",
+    "What does remember me do?": "Wat doet onthoud mij?",
+    "You stay logged in on this device for :days days, unless you log out yourself.": "U blijft :days dagen ingelogd op dit apparaat, tenzij u zelf uitlogt.",
     "Don't have an account?": "Nog geen account?",
     "Sign up": "Registreren",
 
