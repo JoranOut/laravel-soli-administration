@@ -51,6 +51,7 @@ Route::middleware(['auth', 'verified', 'permission:beheer.manage'])->group(funct
     Route::get('admin/sad-sync', [SadSyncController::class, 'index'])->name('admin.sad-sync.index');
     Route::post('admin/sad-sync', [SadSyncController::class, 'store'])->name('admin.sad-sync.store');
     Route::get('admin/updates', [AppUpdateController::class, 'index'])->name('admin.updates.index');
+    Route::get('admin/updates/status', [AppUpdateController::class, 'status'])->name('admin.updates.status');
     Route::post('admin/updates', [AppUpdateController::class, 'store'])->name('admin.updates.store');
 });
 
