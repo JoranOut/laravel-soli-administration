@@ -675,5 +675,12 @@
     "Health check": "Health check",
     "Clean up": "Opruimen",
     "An update is already in progress.": "Er loopt al een update.",
-    "There is no newer release.": "Er is geen nieuwere release."
+    "There is no newer release.": "Er is geen nieuwere release.",
+    "Access": "Toegang",
+    "Integrations": "Integraties",
+    "Account links": "Account-koppelingen",
+    "Soli sites": "Soli-sites",
+    "Users": "Gebruikers",
+    "SAD Sync": "SAD-sync",
+    "Update available": "Update beschikbaar"
 }

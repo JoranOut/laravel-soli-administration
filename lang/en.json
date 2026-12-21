@@ -672,5 +672,12 @@
     "Health check": "Health check",
     "Clean up": "Clean up",
     "An update is already in progress.": "An update is already in progress.",
-    "There is no newer release.": "There is no newer release."
+    "There is no newer release.": "There is no newer release.",
+    "Access": "Access",
+    "Integrations": "Integrations",
+    "Account links": "Account links",
+    "Soli sites": "Soli sites",
+    "Users": "Users",
+    "SAD Sync": "SAD Sync",
+    "Update available": "Update available"
 }

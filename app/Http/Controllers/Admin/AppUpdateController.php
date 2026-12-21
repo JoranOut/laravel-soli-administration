@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AppUpdate;
 use App\Services\Updates\CurrentRelease;
 use App\Services\Updates\ReleaseRepository;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,6 +35,26 @@ class AppUpdateController extends Controller
             'phpVersion' => PHP_VERSION,
             'update' => $updates->first(),
             'history' => $updates->skip(1)->values()->map->only(['id', 'status', 'from_release', 'to_release', 'started_at', 'finished_at', 'error_message']),
+        ]);
+    }
+
+    /**
+     * For the sidebar badge. Uses the cached latest release and stays quiet when GitHub fails
+     * or the install is not a release, so a local checkout never shows an update.
+     */
+    public function status(CurrentRelease $current, ReleaseRepository $releases): JsonResponse
+    {
+        $installed = $current->tag();
+        try {
+            $latest = $installed ? $releases->latest()?->tag : null;
+        } catch (Throwable) {
+            $latest = null;
+        }
+
+        return response()->json([
+            'available' => $latest !== null && $latest !== $installed,
+            'latest' => $latest,
+            'updating' => AppUpdate::whereIn('status', [AppUpdate::PENDING, AppUpdate::RUNNING])->exists(),
         ]);
     }
 
