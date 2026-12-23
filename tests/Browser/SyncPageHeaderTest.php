@@ -28,7 +28,7 @@ test('the sync button stays beside the title on desktop', function (string $path
 
     $layout = $page->script(<<<'JS'
         () => {
-            const heading = document.querySelector('h2');
+            const heading = document.querySelector('h1');
             const button = [...document.querySelectorAll('button')]
                 .find((b) => /full sync|volledige sync/i.test(b.textContent));
             const h = heading.getBoundingClientRect();

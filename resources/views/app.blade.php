@@ -30,7 +30,7 @@
             }
         </style>
 
-        <title inertia>{{ config('app.name', 'Soli Administratie') }}</title>
+        <title inertia>{{ config('app.name', 'Soli Portaal') }}</title>
 
         <link rel="icon" href="/logo.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/logo.svg">

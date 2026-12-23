@@ -3,6 +3,7 @@ import { DataTable } from '@/components/admin/data-table';
 import type { Column } from '@/components/admin/data-table';
 import { Pagination } from '@/components/admin/pagination';
 import { RelatieLink } from '@/components/admin/relatie-link';
+import { PageBanner } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
@@ -53,7 +54,11 @@ export default function LedenverloopIndex({ joined, left, tab }: Props) {
             render: (relatie) => (
                 <div className="flex flex-wrap gap-1">
                     {relatie.onderdelen.map((onderdeel) => (
-                        <Badge key={onderdeel.id} variant="secondary">
+                        <Badge
+                            key={onderdeel.id}
+                            variant="outline"
+                            className="border-soli-line font-normal text-muted-foreground"
+                        >
                             {onderdeel.naam}
                         </Badge>
                     ))}
@@ -92,7 +97,10 @@ export default function LedenverloopIndex({ joined, left, tab }: Props) {
         >
             <Head title={t('Member changes')} />
             <div className="space-y-4 p-4">
-                <h2 className="text-lg font-semibold">{t('Member changes')}</h2>
+                <PageBanner
+                    eyebrow={t('Management')}
+                    title={t('Member changes')}
+                />
 
                 <div className="flex gap-2">
                     <Button

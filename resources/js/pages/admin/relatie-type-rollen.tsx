@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -8,6 +8,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFrame,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
@@ -58,20 +67,19 @@ export default function RelatieTypeRollen({
             <Head title={t('Relatie type roles')} />
 
             <div className="space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title={t('Derived roles')}
-                        description={t(
-                            'Map a relatie type to an internal role. Anyone holding that type actively gets the role automatically.',
-                        )}
-                    />
-
+                <PageBanner
+                    eyebrow={t('Access')}
+                    title={t('Derived roles')}
+                    description={t(
+                        'Map a relatie type to an internal role. Anyone holding that type actively gets the role automatically.',
+                    )}
+                >
                     <Button variant="outline" size="sm" asChild>
                         <Link href="/admin/roles">
                             {t('Roles & permissions')}
                         </Link>
                     </Button>
-                </div>
+                </PageBanner>
 
                 <p className="text-xs text-muted-foreground">
                     {t(
@@ -81,33 +89,31 @@ export default function RelatieTypeRollen({
                     <span className="font-mono">{neverManaged.join(', ')}</span>
                 </p>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b">
-                                <th className="py-3 pr-4 text-left font-medium">
-                                    {t('Relatie type')}
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium">
-                                    {t('Role')}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <TableFrame>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t('Relatie type')}</TableHead>
+                                <TableHead>{t('Role')}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {relatieTypes.length === 0 && (
-                                <tr>
-                                    <td
+                                <TableRow>
+                                    <TableCell
                                         colSpan={2}
                                         className="py-4 text-muted-foreground"
                                     >
                                         {t('No relatie types found.')}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             )}
                             {relatieTypes.map((type) => (
-                                <tr key={type.id} className="border-b">
-                                    <td className="py-2 pr-4">{type.naam}</td>
-                                    <td className="px-4 py-2">
+                                <TableRow key={type.id}>
+                                    <TableCell className="py-2">
+                                        {type.naam}
+                                    </TableCell>
+                                    <TableCell className="py-2">
                                         <Select
                                             value={
                                                 type.role_id === null
@@ -135,12 +141,12 @@ export default function RelatieTypeRollen({
                                                 ))}
                                             </SelectContent>
                                         </Select>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
+                </TableFrame>
             </div>
         </AppLayout>
     );

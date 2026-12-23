@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Mail } from 'lucide-react';
+import { PageBanner } from '@/components/page-banner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
@@ -23,7 +24,7 @@ export default function Contact({ bestuur, contactpersonen }: Props) {
         <AppLayout breadcrumbs={[{ title: t('Contact'), href: '/contact' }]}>
             <Head title={t('Contact')} />
             <div className="space-y-6 p-4">
-                <h2 className="text-2xl font-bold">{t('Contact')}</h2>
+                <PageBanner eyebrow={t('Platform')} title={t('Contact')} />
 
                 <Card>
                     <CardHeader>

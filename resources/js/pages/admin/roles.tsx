@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -10,6 +10,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFrame,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
@@ -69,18 +78,17 @@ export default function Roles({
             <Head title={t('Roles & permissions')} />
 
             <div className="@container space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title={t('Permission matrix')}
-                        description={t('Toggle permissions per role')}
-                    />
-
+                <PageBanner
+                    eyebrow={t('Access')}
+                    title={t('Permission matrix')}
+                    description={t('Toggle permissions per role')}
+                >
                     <Button variant="outline" size="sm" asChild>
                         <Link href="/admin/relatie-type-rollen">
                             {t('Relatie type roles')}
                         </Link>
                     </Button>
-                </div>
+                </PageBanner>
 
                 {selectedRole && (
                     <div className="space-y-4 @2xl:hidden">
@@ -112,10 +120,10 @@ export default function Roles({
                         {Object.entries(groupedPermissions).map(
                             ([resource, perms]) => (
                                 <section key={resource}>
-                                    <h3 className="pt-2 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                                    <h3 className="pt-2 pb-1 text-xs font-semibold tracking-wider text-soli-maroon uppercase">
                                         {resource}
                                     </h3>
-                                    <ul className="divide-y border-y">
+                                    <ul className="divide-y divide-soli-line border-y border-soli-sand">
                                         {perms.map((permission) => (
                                             <li key={permission}>
                                                 <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-2">
@@ -144,47 +152,45 @@ export default function Roles({
                     </div>
                 )}
 
-                <div className="hidden overflow-x-auto @2xl:block">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b">
-                                <th className="py-3 pr-4 text-left font-medium">
-                                    {t('Permission')}
-                                </th>
+                <TableFrame className="hidden @2xl:block">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t('Permission')}</TableHead>
                                 {roles.map((role) => (
-                                    <th
+                                    <TableHead
                                         key={role.id}
-                                        className="px-4 py-3 text-center font-medium capitalize"
+                                        className="text-center capitalize"
                                     >
                                         {role.name}
-                                    </th>
+                                    </TableHead>
                                 ))}
-                            </tr>
-                        </thead>
-                        <tbody>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {Object.entries(groupedPermissions).map(
                                 ([resource, perms]) => (
                                     <>
-                                        <tr key={`group-${resource}`}>
-                                            <td
+                                        <TableRow
+                                            key={`group-${resource}`}
+                                            className="border-soli-sand bg-soli-paper! hover:bg-soli-paper"
+                                        >
+                                            <TableCell
                                                 colSpan={roles.length + 1}
-                                                className="pt-4 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+                                                className="pt-4 pb-1 text-xs font-semibold tracking-wider text-soli-maroon uppercase"
                                             >
                                                 {resource}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                         {perms.map((permission) => (
-                                            <tr
-                                                key={permission}
-                                                className="border-b"
-                                            >
-                                                <td className="py-2 pr-4 font-mono text-xs">
+                                            <TableRow key={permission}>
+                                                <TableCell className="py-2 font-mono text-xs">
                                                     {permission}
-                                                </td>
+                                                </TableCell>
                                                 {roles.map((role) => (
-                                                    <td
+                                                    <TableCell
                                                         key={`${role.id}-${permission}`}
-                                                        className="px-4 py-2 text-center"
+                                                        className="py-2 text-center"
                                                     >
                                                         <Checkbox
                                                             checked={role.permissions.includes(
@@ -197,16 +203,16 @@ export default function Roles({
                                                                 )
                                                             }
                                                         />
-                                                    </td>
+                                                    </TableCell>
                                                 ))}
-                                            </tr>
+                                            </TableRow>
                                         ))}
                                     </>
                                 ),
                             )}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
+                </TableFrame>
             </div>
         </AppLayout>
     );
