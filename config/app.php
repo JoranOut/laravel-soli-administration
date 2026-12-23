@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Soli Administratie'),
+    'name' => env('APP_NAME', 'Soli Portaal'),
 
     /*
     |--------------------------------------------------------------------------
