@@ -45,6 +45,11 @@
       "description": "eslint-plugin-import 2 supports ESLint <=9 only; lift once it accepts ESLint 10",
       "matchPackageNames": ["eslint", "@eslint/js"],
       "allowedVersions": "<10"
+    },
+    {
+      "description": "Playwright 1.66 dropped run-server --mode launchServer, which pest-plugin-browser 5.3 still passes; lift once the plugin supports it",
+      "matchPackageNames": ["playwright", "playwright-core"],
+      "allowedVersions": "<1.66"
     }
   ]
 }
