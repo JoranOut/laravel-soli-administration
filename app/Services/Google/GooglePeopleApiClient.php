@@ -27,7 +27,7 @@ class GooglePeopleApiClient
     public function __construct()
     {
         $this->client = new Client;
-        $this->client->setApplicationName('Soli Administration');
+        $this->client->setApplicationName('Soli Portaal');
 
         $keyPath = config('services.google.service_account_key');
         if ($keyPath) {

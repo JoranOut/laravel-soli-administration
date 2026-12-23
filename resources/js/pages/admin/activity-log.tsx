@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Pagination } from '@/components/admin/pagination';
-import Heading from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
@@ -36,7 +36,8 @@ export default function ActivityLog({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={t('Activity log')} />
             <div className="space-y-6 p-4">
-                <Heading
+                <PageBanner
+                    eyebrow={t('System')}
                     title={t('Activity log')}
                     description={t(
                         'All changes are logged for audit purposes.',

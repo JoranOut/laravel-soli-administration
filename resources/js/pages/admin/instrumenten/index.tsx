@@ -7,6 +7,7 @@ import type { Column, SortDirection } from '@/components/admin/data-table';
 import { Pagination } from '@/components/admin/pagination';
 import { RelatieLink } from '@/components/admin/relatie-link';
 import { SearchInput } from '@/components/admin/search-input';
+import { PageBanner } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -104,7 +105,14 @@ export default function InstrumentenIndex({ instrumenten, filters }: Props) {
             key: 'eigendom',
             label: t('Ownership'),
             card: 'detail',
-            render: (i) => <Badge variant="outline">{i.eigendom}</Badge>,
+            render: (i) => (
+                <Badge
+                    variant="outline"
+                    className="border-soli-line font-normal text-muted-foreground"
+                >
+                    {i.eigendom}
+                </Badge>
+            ),
         },
         {
             key: 'huidige_bespeler',
@@ -174,10 +182,7 @@ export default function InstrumentenIndex({ instrumenten, filters }: Props) {
         >
             <Head title={t('Instruments')} />
             <div className="space-y-4 p-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold">
-                        {t('Instruments')}
-                    </h2>
+                <PageBanner eyebrow={t('Management')} title={t('Instruments')}>
                     {can('instrumenten.create') && (
                         <Dialog open={open} onOpenChange={setOpen}>
                             <DialogTrigger asChild>
@@ -351,7 +356,7 @@ export default function InstrumentenIndex({ instrumenten, filters }: Props) {
                             </DialogContent>
                         </Dialog>
                     )}
-                </div>
+                </PageBanner>
 
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                     <div className="w-full sm:w-64">

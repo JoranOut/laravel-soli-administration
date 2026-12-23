@@ -9,10 +9,10 @@ import {
     AlertTriangle,
 } from 'lucide-react';
 import { useState } from 'react';
+import { FormCard, FormFieldset } from '@/components/form-card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
@@ -787,21 +787,22 @@ export default function RelatieContactTab({ relatie }: Props) {
                 </div>
             )}
 
-            {/* Addresses */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4" />
-                        {t('Addresses')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
+            <FormCard>
+                {/* Addresses */}
+                <FormFieldset
+                    legend={
+                        <span className="inline-flex items-center gap-2">
+                            <MapPin className="h-4 w-4" />
+                            {t('Addresses')}
+                        </span>
+                    }
+                >
                     {relatie.adressen && relatie.adressen.length > 0 ? (
                         <div className="space-y-3">
                             {relatie.adressen.map((adres) => (
                                 <div
                                     key={adres.id}
-                                    className="flex items-center justify-between rounded-md border p-3"
+                                    className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                 >
                                     <div>
                                         <p className="font-medium">
@@ -822,18 +823,17 @@ export default function RelatieContactTab({ relatie }: Props) {
                             {t('No addresses.')}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </FormFieldset>
 
-            {/* Emails */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Mail className="h-4 w-4" />
-                        {t('Emails')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
+                {/* Emails */}
+                <FormFieldset
+                    legend={
+                        <span className="inline-flex items-center gap-2">
+                            <Mail className="h-4 w-4" />
+                            {t('Emails')}
+                        </span>
+                    }
+                >
                     {relatie.emails && relatie.emails.length > 0 ? (
                         <div className="space-y-3">
                             {relatie.emails.map((email) => {
@@ -842,7 +842,7 @@ export default function RelatieContactTab({ relatie }: Props) {
                                 return (
                                     <div
                                         key={email.id}
-                                        className="flex items-center justify-between rounded-md border p-3"
+                                        className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                     >
                                         <div className="flex items-center gap-2">
                                             <p className="font-medium">
@@ -873,24 +873,23 @@ export default function RelatieContactTab({ relatie }: Props) {
                             {t('No emails.')}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </FormFieldset>
 
-            {/* Phones */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Phone className="h-4 w-4" />
-                        {t('Phones')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
+                {/* Phones */}
+                <FormFieldset
+                    legend={
+                        <span className="inline-flex items-center gap-2">
+                            <Phone className="h-4 w-4" />
+                            {t('Phones')}
+                        </span>
+                    }
+                >
                     {relatie.telefoons && relatie.telefoons.length > 0 ? (
                         <div className="space-y-3">
                             {relatie.telefoons.map((tel) => (
                                 <div
                                     key={tel.id}
-                                    className="flex items-center justify-between rounded-md border p-3"
+                                    className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                 >
                                     <div>
                                         <p className="font-medium">
@@ -911,25 +910,24 @@ export default function RelatieContactTab({ relatie }: Props) {
                             {t('No phones.')}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </FormFieldset>
 
-            {/* Bank details */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Landmark className="h-4 w-4" />
-                        {t('Bank details')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
+                {/* Bank details */}
+                <FormFieldset
+                    legend={
+                        <span className="inline-flex items-center gap-2">
+                            <Landmark className="h-4 w-4" />
+                            {t('Bank details')}
+                        </span>
+                    }
+                >
                     {relatie.giro_gegevens &&
                     relatie.giro_gegevens.length > 0 ? (
                         <div className="space-y-3">
                             {relatie.giro_gegevens.map((giro) => (
                                 <div
                                     key={giro.id}
-                                    className="flex items-center justify-between rounded-md border p-3"
+                                    className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                 >
                                     <div>
                                         <p className="font-medium">
@@ -953,8 +951,8 @@ export default function RelatieContactTab({ relatie }: Props) {
                             {t('No bank details.')}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </FormFieldset>
+            </FormCard>
         </div>
     );
 }

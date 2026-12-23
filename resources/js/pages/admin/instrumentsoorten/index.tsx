@@ -3,6 +3,7 @@ import { Info } from 'lucide-react';
 
 import { DataTable } from '@/components/admin/data-table';
 import type { Column } from '@/components/admin/data-table';
+import { PageBanner } from '@/components/page-banner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
@@ -48,6 +49,11 @@ export default function InstrumentSoortenIndex({ instrumentSoorten }: Props) {
         >
             <Head title={t('Instrument types')} />
             <div className="space-y-4 p-4">
+                <PageBanner
+                    eyebrow={t('Management')}
+                    title={t('Instrument types')}
+                />
+
                 <Alert>
                     <Info className="h-4 w-4" />
                     <AlertTitle>
@@ -57,10 +63,6 @@ export default function InstrumentSoortenIndex({ instrumentSoorten }: Props) {
                         {t('instrument_types_explanation')}
                     </AlertDescription>
                 </Alert>
-
-                <h2 className="text-lg font-semibold">
-                    {t('Instrument types')}
-                </h2>
 
                 <DataTable columns={columns} data={instrumentSoorten} />
             </div>

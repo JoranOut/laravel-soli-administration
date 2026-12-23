@@ -34,7 +34,7 @@ test('the onderdeel header stays on one row on desktop', function () {
 
     $offset = $page->script(<<<'JS'
         () => {
-            const title = document.querySelector('h2').getBoundingClientRect();
+            const title = document.querySelector('h1').getBoundingClientRect();
             const button = [...document.querySelectorAll('button')]
                 .find((el) => el.innerText.trim() === 'Bewerken')
                 .getBoundingClientRect();

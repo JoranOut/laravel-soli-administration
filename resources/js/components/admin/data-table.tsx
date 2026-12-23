@@ -8,6 +8,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFrame,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 
 export type SortDirection = 'asc' | 'desc';
@@ -83,26 +92,17 @@ export function DataTable<T extends { id: number }>({
             : ((item as Record<string, unknown>)[col.key]?.toString() ?? '');
 
     const table = (
-        <div
-            className={
-                hasCards
-                    ? 'hidden overflow-x-auto rounded-md border @2xl:block'
-                    : 'overflow-x-auto rounded-md border'
-            }
-        >
-            <table className="w-full text-sm">
-                <thead>
-                    <tr className="border-b bg-muted/50">
+        <TableFrame className={hasCards ? 'hidden @2xl:block' : undefined}>
+            <Table>
+                <TableHeader>
+                    <TableRow>
                         {columns.map((col) => (
-                            <th
-                                key={col.key}
-                                className="px-4 py-3 text-left font-medium"
-                            >
+                            <TableHead key={col.key}>
                                 {col.sortable ? (
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        className="-ml-3 h-8"
+                                        className="-ml-3 h-8 hover:bg-soli-sand/60"
                                         onClick={() => handleSort(col.key)}
                                     >
                                         {col.label}
@@ -111,37 +111,34 @@ export function DataTable<T extends { id: number }>({
                                 ) : (
                                     col.label
                                 )}
-                            </th>
+                            </TableHead>
                         ))}
-                    </tr>
-                </thead>
-                <tbody>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {data.length === 0 ? (
-                        <tr>
-                            <td
+                        <TableRow>
+                            <TableCell
                                 colSpan={columns.length}
-                                className="px-4 py-8 text-center text-muted-foreground"
+                                className="py-8 text-center text-muted-foreground"
                             >
                                 {resolvedEmptyMessage}
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     ) : (
                         data.map((item) => (
-                            <tr
-                                key={item.id}
-                                className="border-b last:border-0 hover:bg-muted/50"
-                            >
+                            <TableRow key={item.id}>
                                 {columns.map((col) => (
-                                    <td key={col.key} className="px-4 py-3">
+                                    <TableCell key={col.key}>
                                         {renderCell(col, item)}
-                                    </td>
+                                    </TableCell>
                                 ))}
-                            </tr>
+                            </TableRow>
                         ))
                     )}
-                </tbody>
-            </table>
-        </div>
+                </TableBody>
+            </Table>
+        </TableFrame>
     );
 
     if (!hasCards) {
@@ -186,7 +183,7 @@ export function DataTable<T extends { id: number }>({
                 )}
 
                 {data.length === 0 ? (
-                    <p className="rounded-md border px-4 py-8 text-center text-sm text-muted-foreground">
+                    <p className="rounded-md border border-soli-line bg-soli-cream px-4 py-8 text-center text-sm text-muted-foreground">
                         {resolvedEmptyMessage}
                     </p>
                 ) : (
@@ -194,7 +191,7 @@ export function DataTable<T extends { id: number }>({
                         {data.map((item) => (
                             <li
                                 key={item.id}
-                                className="space-y-2 rounded-md border p-3 text-sm"
+                                className="space-y-2 rounded-md border border-soli-line bg-background p-3 text-sm even:bg-soli-cream/60"
                             >
                                 {titleColumns.map((col) => (
                                     <div

@@ -21,6 +21,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
+import { PageBanner } from '@/components/page-banner';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -249,12 +250,12 @@ export default function Dashboard({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={t('Dashboard')} />
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
-                <div>
-                    <h1 className="text-2xl font-bold">{t('Dashboard')}</h1>
-                    <p className="text-muted-foreground">
-                        {t('Overview of Muziekvereniging Soli')}
-                    </p>
-                </div>
+                <PageBanner
+                    eyebrow={t('Platform')}
+                    title={t('Dashboard')}
+                    description={t('Overview of Muziekvereniging Soli')}
+                    className="-mb-2"
+                />
 
                 {alerts &&
                     (alerts.unlinked_users > 0 ||

@@ -7,10 +7,19 @@ import {
     RefreshCw,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import Heading from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFrame,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import type { Translate } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
@@ -293,7 +302,8 @@ export default function Updates({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={t('Updates')} />
             <div className="space-y-6 p-4">
-                <Heading
+                <PageBanner
+                    eyebrow={t('System')}
                     title={t('Updates')}
                     description={t(
                         'Install a new release of this application.',
@@ -381,46 +391,41 @@ export default function Updates({
                 {update && <UpdateProgress update={update} t={t} />}
 
                 {history.length > 0 && (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b text-left text-xs text-muted-foreground">
-                                    <th className="pr-4 pb-2">{t('Date')}</th>
-                                    <th className="pr-4 pb-2">
-                                        {t('Release')}
-                                    </th>
-                                    <th className="pr-4 pb-2">{t('Status')}</th>
-                                    <th className="pb-2">{t('Error')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <TableFrame>
+                        <Table>
+                            <TableHeader>
+                                <TableRow className="text-left text-xs text-muted-foreground">
+                                    <TableHead>{t('Date')}</TableHead>
+                                    <TableHead>{t('Release')}</TableHead>
+                                    <TableHead>{t('Status')}</TableHead>
+                                    <TableHead>{t('Error')}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {history.map((row) => (
-                                    <tr
-                                        key={row.id}
-                                        className="border-b last:border-0"
-                                    >
-                                        <td className="py-2 pr-4 whitespace-nowrap">
+                                    <TableRow key={row.id}>
+                                        <TableCell className="py-2 whitespace-nowrap">
                                             {row.started_at
                                                 ? new Date(
                                                       row.started_at,
                                                   ).toLocaleString()
                                                 : '—'}
-                                        </td>
-                                        <td className="py-2 pr-4 font-mono whitespace-nowrap">
+                                        </TableCell>
+                                        <TableCell className="py-2 font-mono whitespace-nowrap">
                                             {row.from_release ?? '—'} →{' '}
                                             {row.to_release}
-                                        </td>
-                                        <td className="py-2 pr-4">
+                                        </TableCell>
+                                        <TableCell className="py-2">
                                             <StatusBadge status={row.status} />
-                                        </td>
-                                        <td className="py-2 text-xs text-muted-foreground">
+                                        </TableCell>
+                                        <TableCell className="py-2 text-xs text-muted-foreground">
                                             {row.error_message ?? ''}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableBody>
+                        </Table>
+                    </TableFrame>
                 )}
             </div>
         </AppLayout>
