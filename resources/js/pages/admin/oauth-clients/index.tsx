@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ChevronsUpDown, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import Heading from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -20,6 +20,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFrame,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
@@ -321,39 +330,32 @@ export default function OauthClients({
             <Head title={t('OAuth clients')} />
 
             <div className="space-y-6 p-4">
-                <Heading
+                <PageBanner
+                    eyebrow={t('Integrations')}
                     title={t('OAuth clients')}
                     description={t('Manage client types and role mappings')}
                 />
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b">
-                                <th className="py-3 pr-4 text-left font-medium">
-                                    {t('Name')}
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium">
-                                    {t('Client type')}
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium">
-                                    {t('Default role')}
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium">
-                                    {t('Role mappings')}
-                                </th>
-                                <th className="px-4 py-3 text-right font-medium">
+                <TableFrame>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t('Name')}</TableHead>
+                                <TableHead>{t('Client type')}</TableHead>
+                                <TableHead>{t('Default role')}</TableHead>
+                                <TableHead>{t('Role mappings')}</TableHead>
+                                <TableHead className="text-right">
                                     {t('Actions')}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {clients.map((client) => (
-                                <tr key={client.id} className="border-b">
-                                    <td className="py-3 pr-4 font-medium">
+                                <TableRow key={client.id}>
+                                    <TableCell className="font-medium">
                                         {client.name}
-                                    </td>
-                                    <td className="px-4 py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         <div className="flex flex-wrap gap-1">
                                             {client.setting ? (
                                                 <Badge variant="secondary">
@@ -371,8 +373,8 @@ export default function OauthClients({
                                                 </Badge>
                                             )}
                                         </div>
-                                    </td>
-                                    <td className="px-4 py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         {client.setting?.default_role ? (
                                             roleLabel(
                                                 client.setting.default_role,
@@ -382,8 +384,8 @@ export default function OauthClients({
                                                 -
                                             </span>
                                         )}
-                                    </td>
-                                    <td className="px-4 py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         {client.setting?.role_mappings.length ||
                                         client.setting?.user_roles.length ? (
                                             <div className="flex flex-wrap gap-1">
@@ -428,8 +430,8 @@ export default function OauthClients({
                                                 -
                                             </span>
                                         )}
-                                    </td>
-                                    <td className="px-4 py-3 text-right">
+                                    </TableCell>
+                                    <TableCell className="text-right">
                                         <Button
                                             variant="ghost"
                                             size="icon"
@@ -437,22 +439,22 @@ export default function OauthClients({
                                         >
                                             <Pencil className="h-4 w-4" />
                                         </Button>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
                             {clients.length === 0 && (
-                                <tr>
-                                    <td
+                                <TableRow>
+                                    <TableCell
                                         colSpan={5}
                                         className="py-6 text-center text-muted-foreground"
                                     >
                                         {t('No OAuth clients found.')}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             )}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
+                </TableFrame>
             </div>
 
             <Dialog

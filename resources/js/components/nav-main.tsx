@@ -19,6 +19,11 @@ import {
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { NavItem } from '@/types';
 
+const ACTIVE_MARKER =
+    'data-[active=true]:shadow-[inset_3px_0_0_var(--soli-gold)] [&>svg]:text-soli-maroon/60 data-[active=true]:[&>svg]:text-soli-maroon dark:[&>svg]:text-sidebar-foreground/70 dark:data-[active=true]:[&>svg]:text-soli-gold';
+const SUB_ACTIVE_MARKER =
+    'data-[active=true]:shadow-[inset_3px_0_0_var(--soli-gold)]';
+
 export function NavMain({
     items = [],
     label = 'Platform',
@@ -30,7 +35,9 @@ export function NavMain({
 
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>{label}</SidebarGroupLabel>
+            <SidebarGroupLabel className="font-semibold tracking-wide text-soli-maroon/70 uppercase dark:text-sidebar-foreground/70">
+                {label}
+            </SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) =>
                     item.children && item.children.length > 0 ? (
@@ -50,6 +57,7 @@ export function NavMain({
                                     <SidebarMenuButton
                                         tooltip={{ children: item.title }}
                                         isActive={isCurrentUrl(item.href)}
+                                        className={ACTIVE_MARKER}
                                     >
                                         {item.icon && <item.icon />}
                                         <span>{item.title}</span>
@@ -64,6 +72,7 @@ export function NavMain({
                                                 isActive={isCurrentUrl(
                                                     item.href,
                                                 )}
+                                                className={SUB_ACTIVE_MARKER}
                                             >
                                                 <Link href={item.href} prefetch>
                                                     <span>
@@ -82,6 +91,9 @@ export function NavMain({
                                                     isActive={isCurrentUrl(
                                                         child.href,
                                                     )}
+                                                    className={
+                                                        SUB_ACTIVE_MARKER
+                                                    }
                                                 >
                                                     <Link
                                                         href={child.href}
@@ -104,6 +116,7 @@ export function NavMain({
                                 asChild
                                 isActive={isCurrentUrl(item.href)}
                                 tooltip={{ children: item.title }}
+                                className={ACTIVE_MARKER}
                             >
                                 <Link href={item.href} prefetch>
                                     {item.icon && <item.icon />}

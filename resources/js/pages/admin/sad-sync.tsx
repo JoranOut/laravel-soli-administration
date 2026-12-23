@@ -2,8 +2,17 @@ import { Head, router } from '@inertiajs/react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Pagination } from '@/components/admin/pagination';
-import Heading from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Button } from '@/components/ui/button';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFrame,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
@@ -62,11 +71,11 @@ function SyncLogRow({ log }: { log: SadSyncLog }) {
 
     return (
         <>
-            <tr
-                className={`border-b last:border-0 ${hasError ? 'cursor-pointer hover:bg-muted/50' : ''}`}
+            <TableRow
+                className={hasError ? 'cursor-pointer' : undefined}
                 onClick={() => hasError && setExpanded(!expanded)}
             >
-                <td className="py-2 pr-4 whitespace-nowrap">
+                <TableCell className="py-2 whitespace-nowrap">
                     <div className="flex items-center gap-1">
                         {hasError &&
                             (expanded ? (
@@ -76,15 +85,23 @@ function SyncLogRow({ log }: { log: SadSyncLog }) {
                             ))}
                         {new Date(log.started_at).toLocaleString()}
                     </div>
-                </td>
-                <td className="py-2 pr-4">
+                </TableCell>
+                <TableCell className="py-2">
                     <StatusBadge status={log.status} />
-                </td>
-                <td className="py-2 pr-4 text-center">{log.total ?? '—'}</td>
-                <td className="py-2 pr-4 text-center">{log.created ?? '—'}</td>
-                <td className="py-2 pr-4 text-center">{log.updated ?? '—'}</td>
-                <td className="py-2 pr-4 text-center">{log.skipped ?? '—'}</td>
-                <td className="py-2 pr-4 text-center">
+                </TableCell>
+                <TableCell className="py-2 text-center">
+                    {log.total ?? '—'}
+                </TableCell>
+                <TableCell className="py-2 text-center">
+                    {log.created ?? '—'}
+                </TableCell>
+                <TableCell className="py-2 text-center">
+                    {log.updated ?? '—'}
+                </TableCell>
+                <TableCell className="py-2 text-center">
+                    {log.skipped ?? '—'}
+                </TableCell>
+                <TableCell className="py-2 text-center">
                     {log.failed !== null && log.failed > 0 ? (
                         <span className="font-medium text-red-600 dark:text-red-400">
                             {log.failed}
@@ -92,22 +109,22 @@ function SyncLogRow({ log }: { log: SadSyncLog }) {
                     ) : (
                         (log.failed ?? '—')
                     )}
-                </td>
-                <td className="py-2 pr-4 text-center">
+                </TableCell>
+                <TableCell className="py-2 text-center">
                     {log.deactivated ?? '—'}
-                </td>
-                <td className="py-2 whitespace-nowrap">
+                </TableCell>
+                <TableCell className="py-2 whitespace-nowrap">
                     {formatDuration(log.started_at, log.completed_at, t)}
-                </td>
-            </tr>
+                </TableCell>
+            </TableRow>
             {hasError && expanded && (
-                <tr className="border-b last:border-0">
-                    <td colSpan={COL_COUNT} className="px-4 pt-0 pb-3">
+                <TableRow>
+                    <TableCell colSpan={COL_COUNT} className="pt-0 pb-3">
                         <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap text-muted-foreground">
                             {log.error_message}
                         </pre>
-                    </td>
-                </tr>
+                    </TableCell>
+                </TableRow>
             )}
         </>
     );
@@ -141,58 +158,42 @@ export default function SadSync({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={t('SAD Sync')} />
             <div className="space-y-6 p-4">
-                <div className="flex items-center justify-between">
-                    <Heading
-                        title={t('SAD Sync')}
-                        description={t('SAD member sync history and controls.')}
-                    />
+                <PageBanner
+                    eyebrow={t('Integrations')}
+                    title={t('SAD Sync')}
+                    description={t('SAD member sync history and controls.')}
+                >
                     <Button onClick={handleSync} disabled={processing}>
                         {processing ? t('Syncing...') : t('Run full sync')}
                     </Button>
-                </div>
+                </PageBanner>
 
                 {logs.data.length > 0 ? (
                     <div className="space-y-3">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b text-left text-xs text-muted-foreground">
-                                        <th className="pr-4 pb-2">
-                                            {t('Date')}
-                                        </th>
-                                        <th className="pr-4 pb-2">
-                                            {t('Status')}
-                                        </th>
-                                        <th className="pr-4 pb-2">
-                                            {t('Total')}
-                                        </th>
-                                        <th className="pr-4 pb-2">
-                                            {t('Created')}
-                                        </th>
-                                        <th className="pr-4 pb-2">
-                                            {t('Updated')}
-                                        </th>
-                                        <th className="pr-4 pb-2">
-                                            {t('Skipped')}
-                                        </th>
-                                        <th className="pr-4 pb-2">
-                                            {t('Failed')}
-                                        </th>
-                                        <th className="pr-4 pb-2">
+                        <TableFrame>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow className="text-left text-xs text-muted-foreground">
+                                        <TableHead>{t('Date')}</TableHead>
+                                        <TableHead>{t('Status')}</TableHead>
+                                        <TableHead>{t('Total')}</TableHead>
+                                        <TableHead>{t('Created')}</TableHead>
+                                        <TableHead>{t('Updated')}</TableHead>
+                                        <TableHead>{t('Skipped')}</TableHead>
+                                        <TableHead>{t('Failed')}</TableHead>
+                                        <TableHead>
                                             {t('Deactivated')}
-                                        </th>
-                                        <th className="pb-2">
-                                            {t('Duration')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                                        </TableHead>
+                                        <TableHead>{t('Duration')}</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {logs.data.map((log) => (
                                         <SyncLogRow key={log.id} log={log} />
                                     ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                </TableBody>
+                            </Table>
+                        </TableFrame>
 
                         <Pagination pagination={logs} />
                     </div>

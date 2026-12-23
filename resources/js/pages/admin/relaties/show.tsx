@@ -4,9 +4,9 @@ import { useState } from 'react';
 
 import { TabNavigation } from '@/components/admin/tab-navigation';
 import type { Tab } from '@/components/admin/tab-navigation';
+import { PageBanner, bannerBadgeClass } from '@/components/page-banner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
     Select,
     SelectContent,
@@ -100,15 +100,51 @@ export default function RelatieShow({
         >
             <Head title={relatie.volledige_naam} />
             <div className="space-y-6 p-4">
-                {seesAllRelaties && (
-                    <div className="flex items-center gap-4">
-                        <Button variant="ghost" size="sm" asChild>
-                            <Link href="/admin/relaties">
-                                <ArrowLeft className="mr-2 h-4 w-4" />
-                                {t('Back')}
+                <PageBanner
+                    eyebrow={
+                        seesAllRelaties ? (
+                            <Link
+                                href="/admin/relaties"
+                                className="inline-flex items-center gap-1 hover:underline"
+                            >
+                                <ArrowLeft className="h-3.5 w-3.5" />
+                                {t('Relations')}
                             </Link>
-                        </Button>
-                    </div>
+                        ) : (
+                            t('My data')
+                        )
+                    }
+                    title={relatie.volledige_naam}
+                    description={`${t('Relation number')}: ${relatie.relatie_nummer}`}
+                >
+                    <Badge
+                        variant="outline"
+                        className={
+                            relatie.actief
+                                ? 'border-transparent bg-soli-gold text-soli-ink'
+                                : bannerBadgeClass
+                        }
+                    >
+                        {relatie.actief ? t('Active') : t('Inactive')}
+                    </Badge>
+                </PageBanner>
+
+                {showSwitcher && (
+                    <Select
+                        value={String(relatie.id)}
+                        onValueChange={handleRelatieSwitched}
+                    >
+                        <SelectTrigger className="w-full sm:w-[260px]">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {userRelaties.map((r) => (
+                                <SelectItem key={r.id} value={String(r.id)}>
+                                    {formatName(r)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 )}
 
                 <Alert>
@@ -120,42 +156,6 @@ export default function RelatieShow({
                         )}
                     </AlertDescription>
                 </Alert>
-
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h2 className="text-2xl font-bold">
-                            {relatie.volledige_naam}
-                        </h2>
-                        <p className="text-muted-foreground">
-                            {t('Relation number')}: {relatie.relatie_nummer}
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        {showSwitcher && (
-                            <Select
-                                value={String(relatie.id)}
-                                onValueChange={handleRelatieSwitched}
-                            >
-                                <SelectTrigger className="min-w-0 flex-1 sm:w-[220px] sm:flex-none">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {userRelaties.map((r) => (
-                                        <SelectItem
-                                            key={r.id}
-                                            value={String(r.id)}
-                                        >
-                                            {formatName(r)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        )}
-                        <Badge variant={relatie.actief ? 'default' : 'outline'}>
-                            {relatie.actief ? t('Active') : t('Inactive')}
-                        </Badge>
-                    </div>
-                </div>
 
                 <TabNavigation
                     tabs={tabs}

@@ -50,7 +50,7 @@ test('the relatie switcher stacks below the name on a phone', function () {
 
     $layout = $page->script(<<<'JS'
         () => {
-            const heading = document.querySelector('h2').getBoundingClientRect();
+            const heading = document.querySelector('h1').getBoundingClientRect();
             const switcher = document.querySelector('button[role="combobox"]').getBoundingClientRect();
 
             return { headingBottom: heading.bottom, switcherTop: switcher.top, switcherWidth: switcher.width };

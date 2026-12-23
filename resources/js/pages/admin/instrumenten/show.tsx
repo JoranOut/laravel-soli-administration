@@ -1,12 +1,21 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Plus, Wrench, Pencil } from 'lucide-react';
+import {
+    ArrowLeft,
+    NotebookText,
+    Pencil,
+    Plus,
+    Users,
+    Wrench,
+} from 'lucide-react';
 import { useState } from 'react';
 
+import { AccentSection } from '@/components/accent-section';
 import { DateRangeDisplay } from '@/components/admin/date-range-display';
 import { RelatieLink } from '@/components/admin/relatie-link';
+import { PageBanner, bannerBadgeClass } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -26,6 +35,7 @@ import {
 import { usePermissions } from '@/hooks/use-permissions';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
 import type { Instrument, InstrumentBespeler, Relatie } from '@/types/admin';
 
 type Props = {
@@ -331,36 +341,45 @@ export default function InstrumentShow({ instrument, relaties }: Props) {
         >
             <Head title={`${t('Instrument')} ${instrument.nummer}`} />
             <div className="space-y-6 p-4">
-                <Button variant="ghost" size="sm" asChild>
-                    <Link href="/admin/instrumenten">
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        {t('Back')}
-                    </Link>
-                </Button>
-
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h2 className="text-2xl font-bold">
-                            {instrument.nummer} — {instrument.soort}
-                        </h2>
-                        <p className="text-muted-foreground">
+                <PageBanner
+                    eyebrow={
+                        <Link
+                            href="/admin/instrumenten"
+                            className="inline-flex items-center gap-1 hover:underline"
+                        >
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                            {t('Instruments')}
+                        </Link>
+                    }
+                    title={`${instrument.nummer} — ${instrument.soort}`}
+                    description={
+                        <>
                             {[instrument.merk, instrument.model]
                                 .filter(Boolean)
                                 .join(' ')}
                             {instrument.serienummer &&
                                 ` (S/N: ${instrument.serienummer})`}
-                        </p>
-                    </div>
-                    <div className="flex gap-2">
-                        <Badge variant={statusVariant(instrument.status)}>
-                            {instrument.status.replace('_', ' ')}
-                        </Badge>
-                        <Badge variant="outline">{instrument.eigendom}</Badge>
-                    </div>
-                </div>
+                        </>
+                    }
+                >
+                    <Badge
+                        variant={statusVariant(instrument.status)}
+                        className={cn(
+                            statusVariant(instrument.status) === 'default' &&
+                                'bg-soli-gold text-soli-ink',
+                            statusVariant(instrument.status) === 'outline' &&
+                                bannerBadgeClass,
+                        )}
+                    >
+                        {instrument.status.replace('_', ' ')}
+                    </Badge>
+                    <Badge variant="outline" className={bannerBadgeClass}>
+                        {instrument.eigendom}
+                    </Badge>
+                </PageBanner>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <Card>
+                    <Card className="border-soli-line bg-soli-cream shadow-none">
                         <CardContent className="pt-6">
                             <p className="text-sm text-muted-foreground">
                                 {t('Purchase year')}
@@ -370,7 +389,7 @@ export default function InstrumentShow({ instrument, relaties }: Props) {
                             </p>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card className="border-soli-line bg-soli-cream shadow-none">
                         <CardContent className="pt-6">
                             <p className="text-sm text-muted-foreground">
                                 {t('Price')}
@@ -380,7 +399,7 @@ export default function InstrumentShow({ instrument, relaties }: Props) {
                             </p>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card className="border-soli-line bg-soli-cream shadow-none">
                         <CardContent className="pt-6">
                             <p className="text-sm text-muted-foreground">
                                 {t('Location')}
@@ -403,18 +422,15 @@ export default function InstrumentShow({ instrument, relaties }: Props) {
                 )}
 
                 {/* Players */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t('Players')}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
+                <AccentSection icon={Users} title={t('Players')}>
+                    <div>
                         {instrument.bespelers &&
                         instrument.bespelers.length > 0 ? (
                             <div className="space-y-3">
                                 {instrument.bespelers.map((b) => (
                                     <div
                                         key={b.id}
-                                        className="flex items-center justify-between rounded-md border p-3"
+                                        className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                     >
                                         <div>
                                             {b.relatie && (
@@ -451,22 +467,19 @@ export default function InstrumentShow({ instrument, relaties }: Props) {
                                 {t('No players.')}
                             </p>
                         )}
-                    </CardContent>
-                </Card>
+                    </div>
+                </AccentSection>
 
                 {/* Repairs */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{t('Repairs')}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
+                <AccentSection icon={Wrench} title={t('Repairs')}>
+                    <div>
                         {instrument.reparaties &&
                         instrument.reparaties.length > 0 ? (
                             <div className="space-y-3">
                                 {instrument.reparaties.map((r) => (
                                     <div
                                         key={r.id}
-                                        className="rounded-md border p-3"
+                                        className="rounded-md border border-soli-line bg-background p-3"
                                     >
                                         <div className="flex items-center justify-between">
                                             <p className="font-medium">
@@ -495,34 +508,29 @@ export default function InstrumentShow({ instrument, relaties }: Props) {
                                 {t('No repairs.')}
                             </p>
                         )}
-                    </CardContent>
-                </Card>
+                    </div>
+                </AccentSection>
 
                 {/* Details */}
                 {instrument.bijzonderheden &&
                     instrument.bijzonderheden.length > 0 && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>{t('Details')}</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="space-y-3">
-                                    {instrument.bijzonderheden.map((b) => (
-                                        <div
-                                            key={b.id}
-                                            className="rounded-md border p-3"
-                                        >
-                                            <p>{b.beschrijving}</p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {new Date(
-                                                    b.datum,
-                                                ).toLocaleDateString('nl-NL')}
-                                            </p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </CardContent>
-                        </Card>
+                        <AccentSection icon={NotebookText} title={t('Details')}>
+                            <div className="space-y-3">
+                                {instrument.bijzonderheden.map((b) => (
+                                    <div
+                                        key={b.id}
+                                        className="rounded-md border border-soli-line bg-background p-3"
+                                    >
+                                        <p>{b.beschrijving}</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {new Date(
+                                                b.datum,
+                                            ).toLocaleDateString('nl-NL')}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        </AccentSection>
                     )}
             </div>
         </AppLayout>
