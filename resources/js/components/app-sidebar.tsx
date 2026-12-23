@@ -131,8 +131,8 @@ export function AppSidebar() {
             icon: ShoppingCart,
         },
         {
-            title: 'Muziektheek',
-            href: 'https://muziek.soli.nl',
+            title: 'Muzitheek',
+            href: 'https://muzitheek.soli.nl',
             icon: Music2,
         },
     ];
