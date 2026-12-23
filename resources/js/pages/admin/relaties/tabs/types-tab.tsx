@@ -100,7 +100,7 @@ function EditTypeDialog({
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                        <Label>{t('Type')}</Label>
+                        <Label>{t('Relation type')}</Label>
                         <Input value={type.naam} disabled />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
@@ -292,7 +292,7 @@ export default function RelatieTypesTab({
                                         className="space-y-4"
                                     >
                                         <div className="space-y-2">
-                                            <Label>{t('Type')}</Label>
+                                            <Label>{t('Relation type')}</Label>
                                             <Select
                                                 value={data.relatie_type_id}
                                                 onValueChange={(v) =>
@@ -305,7 +305,7 @@ export default function RelatieTypesTab({
                                                 <SelectTrigger>
                                                     <SelectValue
                                                         placeholder={t(
-                                                            'Select type',
+                                                            'Select relation type',
                                                         )}
                                                     />
                                                 </SelectTrigger>
