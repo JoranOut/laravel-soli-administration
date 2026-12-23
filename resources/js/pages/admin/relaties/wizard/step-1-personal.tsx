@@ -184,7 +184,9 @@ export default function Step1Personal({
                                 <div className="flex items-start gap-3">
                                     <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
                                         <div className="space-y-2">
-                                            <Label required>{t('Type')}</Label>
+                                            <Label required>
+                                                {t('Relation type')}
+                                            </Label>
                                             <Select
                                                 value={entry.type_id}
                                                 onValueChange={(v) =>

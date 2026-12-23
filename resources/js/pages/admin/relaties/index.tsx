@@ -70,7 +70,7 @@ export default function RelatiesIndex({
         },
         {
             key: 'types',
-            label: t('Type'),
+            label: t('Relation type'),
             card: 'detail',
             render: (relatie) => (
                 <div className="flex flex-wrap gap-1">
@@ -211,11 +211,13 @@ export default function RelatiesIndex({
                                 className="w-full sm:w-40"
                                 data-testid="relaties-type-filter"
                             >
-                                <SelectValue placeholder={t('All types')} />
+                                <SelectValue
+                                    placeholder={t('All relation types')}
+                                />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">
-                                    {t('All types')}
+                                    {t('All relation types')}
                                 </SelectItem>
                                 {relatieTypes.map((type) => (
                                     <SelectItem key={type.id} value={type.naam}>
