@@ -50,6 +50,8 @@ WHERE p.name IN ('beheer.manage', 'relaties.view.all') AND p.guard_name = 'web';
 
 Then `php artisan permission:cache-reset` — the permission cache holds for 24h and a raw `INSERT` does not clear it. The grant is direct to the user rather than to a role on purpose: it works even if the roles are misconfigured. Verified against a database with both permissions deleted.
 
+`relaties.contact.view` (2026-10-24) is seeder-only in the same way: until the permission row exists nobody — admin included — sees the contact tab, and the deploy runs no seeders. Run `db:seed --class=RolesAndPermissionsSeeder --force` after the deploy. The seeder grants it to `admin`, `bestuur`, `ledenadministratie` and `minimal`, deliberately not to `contactpersoon`.
+
 `ledenverloop.view` (2026-09-13) has the same shape: `/admin/ledenverloop` answers 403 for everyone, admin included, until the permission row exists. Run `db:seed --class=RolesAndPermissionsSeeder --force` after the deploy, or add it to the `INSERT` above. The seeder grants it to `admin`, `bestuur`, `ledenadministratie` and `contactpersoon`.
 
 From there, `/admin/roles` assigns the permissions to roles and `/admin/relatie-type-rollen` fills the mapping table. **Until the mapping table has rows, no account gets any role** — including every relatie created or SAD-imported in the meantime — so do it in the same sitting, and run `roles:sync-derived --dry-run` before letting the nightly run loose.
@@ -113,11 +115,13 @@ Spatie Laravel Permission. Format: `{resource}.{action}` (e.g. `relaties.view`).
 | ledenadministratie | All except users.* and beheer.manage |
 | bestuur | *.view only, plus relaties.view.all |
 | contactpersoon | contact.view + relaties.view (own record) + onderdelen.view + ledenverloop.view |
-| minimal | relaties.view only (own record) |
+| minimal | relaties.view + relaties.contact.view (own record) |
 
-Besides `{resource}.{action}` there are five standalone permissions: `dashboard.view`, `contact.view`, `relaties.view.all`, `ledenverloop.view` and `beheer.manage`. `ledenverloop.view` gates `/admin/ledenverloop` on its own; `relaties.view` does not imply it, because the page lists association-wide joiners and leavers. Names on that page go through `RelatieLink`, so without `relaties.view.all` they render as plain text.
+Besides `{resource}.{action}` there are six standalone permissions: `dashboard.view`, `contact.view`, `relaties.view.all`, `relaties.contact.view`, `ledenverloop.view` and `beheer.manage`. `ledenverloop.view` gates `/admin/ledenverloop` on its own; `relaties.view` does not imply it, because the page lists association-wide joiners and leavers. Names on that page go through `RelatieLink`, so without `relaties.view.all` they render as plain text.
 
-`relaties.view` and `relaties.view.all` are **not** the same thing, and conflating them was a live authorization bug. `relaties.view` means "my own record"; `relaties.view.all` means "everyone's". `RelatieController` clamps to the user's own relatie whenever `relaties.view.all` is missing. `beheer.manage` gates the whole `/admin` authentication group (roles, users, the type→role mapping, links, activity log, OAuth clients, both sync pages) plus the dashboard alerts and job statuses.
+`relaties.view` and `relaties.view.all` are **not** the same thing, and conflating them was a live authorization bug. `relaties.view` means "my own record"; `relaties.view.all` means "everyone's". `RelatieController` clamps to the user's own relatie whenever `relaties.view.all` is missing. `relaties.contact.view` gates the relatie contact tab — addresses, emails, phone numbers and bank details — and the index's "Copy emails" button. It composes with the own-record clamp rather than replacing it: `minimal` holds it and so sees its own contact details, `contactpersoon` does not hold it and sees neither its own nor anyone else's. The contact sub-resource write routes chain it on top of `relaties.edit`, and both `RelatieController@show` and `DashboardController@memberDashboard` leave the four relations out of the eager-load without it, so the data never reaches the Inertia props.
+
+`beheer.manage` gates the whole `/admin` authentication group (roles, users, the type→role mapping, links, activity log, OAuth clients, both sync pages) plus the dashboard alerts and job statuses.
 
 Seeded in `RolesAndPermissionsSeeder`. New roles/resources/permissions → also update `resources/js/types/auth.ts`.
 

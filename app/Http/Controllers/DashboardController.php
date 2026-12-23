@@ -49,12 +49,8 @@ class DashboardController extends Controller
         // Fall back to first relatie if invalid or not provided
         $relatie = $relatie ? Relatie::find($relatie->id) : Relatie::find($userRelaties->first()->id);
 
-        $relatie->load([
+        $eagerLoads = [
             'types',
-            'adressen' => fn ($q) => $q->orderByDesc('created_at'),
-            'emails' => fn ($q) => $q->orderByDesc('created_at'),
-            'telefoons' => fn ($q) => $q->orderByDesc('created_at'),
-            'giroGegevens' => fn ($q) => $q->orderByDesc('created_at'),
             'relatieSinds' => fn ($q) => $q->orderByDesc('lid_sinds'),
             'onderdelen' => fn ($q) => $q->orderByDesc('soli_relatie_onderdeel.van'),
             'relatieInstrumenten.onderdeel',
@@ -65,7 +61,16 @@ class DashboardController extends Controller
             'insignes' => fn ($q) => $q->orderByDesc('datum'),
             'diplomas' => fn ($q) => $q->orderBy('naam'),
             'andereVerenigingen' => fn ($q) => $q->orderByDesc('van'),
-        ]);
+        ];
+
+        if ($user->can('relaties.contact.view')) {
+            $eagerLoads['adressen'] = fn ($q) => $q->orderByDesc('created_at');
+            $eagerLoads['emails'] = fn ($q) => $q->orderByDesc('created_at');
+            $eagerLoads['telefoons'] = fn ($q) => $q->orderByDesc('created_at');
+            $eagerLoads['giroGegevens'] = fn ($q) => $q->orderByDesc('created_at');
+        }
+
+        $relatie->load($eagerLoads);
 
         return Inertia::render('admin/relaties/show', [
             'relatie' => $relatie,

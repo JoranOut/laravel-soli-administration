@@ -21,8 +21,9 @@ test('seeder creates all expected permissions', function () {
 
     expect(Permission::findByName('relaties.view.all'))->not->toBeNull();
     expect(Permission::findByName('beheer.manage'))->not->toBeNull();
+    expect(Permission::findByName('relaties.contact.view'))->not->toBeNull();
 
-    expect(Permission::count())->toBe(25);
+    expect(Permission::count())->toBe(26);
 });
 
 test('seeder creates all expected roles', function () {
@@ -41,10 +42,15 @@ test('contactpersoon role sees contact, own record, sections and member changes'
         ->toBe(['contact.view', 'ledenverloop.view', 'onderdelen.view', 'relaties.view']);
 });
 
+test('contactpersoon role cannot see contact details of a relatie', function () {
+    expect(Role::findByName('contactpersoon')->permissions->pluck('name'))
+        ->not->toContain('relaties.contact.view');
+});
+
 test('admin role has all permissions', function () {
     $admin = Role::findByName('admin');
 
-    expect($admin->permissions->count())->toBe(25);
+    expect($admin->permissions->count())->toBe(26);
 });
 
 test('bestuur role has view-only permissions', function () {
@@ -56,6 +62,7 @@ test('bestuur role has view-only permissions', function () {
         'contact.view',
         'relaties.view',
         'relaties.view.all',
+        'relaties.contact.view',
         'ledenverloop.view',
         'onderdelen.view',
         'instrumenten.view',
@@ -71,7 +78,7 @@ test('ledenadministratie role has all permissions except users', function () {
 
     $expected = [
         'dashboard.view', 'contact.view', 'ledenverloop.view',
-        'relaties.view', 'relaties.view.all', 'relaties.create', 'relaties.edit', 'relaties.delete',
+        'relaties.view', 'relaties.view.all', 'relaties.contact.view', 'relaties.create', 'relaties.edit', 'relaties.delete',
         'onderdelen.view', 'onderdelen.create', 'onderdelen.edit', 'onderdelen.delete',
         'instrumenten.view', 'instrumenten.create', 'instrumenten.edit', 'instrumenten.delete',
         'instrumentsoorten.view', 'instrumentsoorten.create', 'instrumentsoorten.edit', 'instrumentsoorten.delete',
@@ -90,7 +97,7 @@ test('member role has correct permissions', function () {
     $member = Role::findByName('minimal');
     $permissionNames = $member->permissions->pluck('name')->toArray();
 
-    expect($permissionNames)->toEqualCanonicalizing(['relaties.view', 'contact.view']);
+    expect($permissionNames)->toEqualCanonicalizing(['relaties.view', 'relaties.contact.view', 'contact.view']);
 });
 
 test('user can be assigned a role', function () {
@@ -106,6 +113,6 @@ test('seeder is idempotent', function () {
     // Run seeder again
     $this->seed(RolesAndPermissionsSeeder::class);
 
-    expect(Permission::count())->toBe(25);
+    expect(Permission::count())->toBe(26);
     expect(Role::count())->toBe(5);
 });

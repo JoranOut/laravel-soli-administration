@@ -359,3 +359,49 @@ test('ledenadministratie can add adres', function () {
     $response->assertRedirect();
     $this->assertDatabaseHas('soli_adressen', ['straat' => 'Adminstraat']);
 });
+
+// --- relaties.contact.view ---
+
+test('contactpersoon cannot see contact details of their own relatie', function () {
+    $user = User::factory()->create()->assignRole('contactpersoon');
+    $relatie = Relatie::factory()->create(['user_id' => $user->id]);
+    $relatie->emails()->create(['email' => 'lid@example.com']);
+
+    $this->actingAs($user)
+        ->get("/admin/relaties/{$relatie->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->missing('relatie.emails')
+            ->missing('relatie.adressen')
+            ->missing('relatie.telefoons')
+            ->missing('relatie.giro_gegevens')
+        );
+});
+
+test('minimal sees contact details of their own relatie', function () {
+    $user = User::factory()->create()->assignRole('minimal');
+    $relatie = Relatie::factory()->create(['user_id' => $user->id]);
+    $relatie->emails()->create(['email' => 'lid@example.com']);
+
+    $this->actingAs($user)
+        ->get("/admin/relaties/{$relatie->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('relatie.emails', 1));
+});
+
+test('minimal cannot see contact details of someone else', function () {
+    $user = User::factory()->create()->assignRole('minimal');
+    Relatie::factory()->create(['user_id' => $user->id]);
+    $other = Relatie::factory()->create();
+
+    $this->actingAs($user)->get("/admin/relaties/{$other->id}")->assertForbidden();
+});
+
+test('contactpersoon cannot change contact details', function () {
+    $user = User::factory()->create()->assignRole('contactpersoon');
+    $relatie = Relatie::factory()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)->post("/admin/relaties/{$relatie->id}/emails", [
+        'email' => 'nieuw@example.com',
+    ])->assertForbidden();
+});

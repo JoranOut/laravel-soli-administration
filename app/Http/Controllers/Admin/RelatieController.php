@@ -47,8 +47,8 @@ class RelatieController extends Controller
             ->when(! $request->boolean('show_inactive'), fn ($q) => $q->actief())
             ->with([
                 'types' => fn ($q) => $q->wherePivotNull('tot')->orWherePivot('tot', '>=', now()->toDateString()),
-                'emails',
             ])
+            ->when($user->can('relaties.contact.view'), fn ($q) => $q->with('emails'))
             ->orderBy($sort, $direction)
             ->paginate(25)
             ->withQueryString();
@@ -189,10 +189,6 @@ class RelatieController extends Controller
 
         $eagerLoads = [
             'types',
-            'adressen' => fn ($q) => $q->orderByDesc('created_at'),
-            'emails' => fn ($q) => $q->orderByDesc('created_at'),
-            'telefoons' => fn ($q) => $q->orderByDesc('created_at'),
-            'giroGegevens' => fn ($q) => $q->orderByDesc('created_at'),
             'relatieSinds' => fn ($q) => $q->orderByDesc('lid_sinds'),
             'onderdelen' => fn ($q) => $q->orderByRaw('soli_relatie_onderdeel.tot IS NOT NULL')->orderByDesc('soli_relatie_onderdeel.tot'),
             'relatieInstrumenten.onderdeel',
@@ -205,8 +201,17 @@ class RelatieController extends Controller
             'andereVerenigingen' => fn ($q) => $q->orderByDesc('van'),
         ];
 
+        if ($user->can('relaties.contact.view')) {
+            $eagerLoads['adressen'] = fn ($q) => $q->orderByDesc('created_at');
+            $eagerLoads['emails'] = fn ($q) => $q->orderByDesc('created_at');
+            $eagerLoads['telefoons'] = fn ($q) => $q->orderByDesc('created_at');
+            $eagerLoads['giroGegevens'] = fn ($q) => $q->orderByDesc('created_at');
+        }
+
         if ($user->can('users.edit')) {
             $eagerLoads[] = 'user';
+            // The account tab offers the relatie's emails as login addresses.
+            $eagerLoads['emails'] = fn ($q) => $q->orderByDesc('created_at');
         }
 
         $relatie->load($eagerLoads);
