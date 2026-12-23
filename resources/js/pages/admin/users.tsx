@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { SearchInput } from '@/components/admin/search-input';
-import Heading from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import {
     Select,
     SelectContent,
@@ -8,6 +8,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFrame,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
@@ -69,7 +78,8 @@ export default function Users({
             <Head title={t('User roles')} />
 
             <div className="space-y-6 p-4">
-                <Heading
+                <PageBanner
+                    eyebrow={t('Access')}
                     title={t('Assign user roles')}
                     description={t('Assign roles to users')}
                 />
@@ -82,32 +92,26 @@ export default function Users({
                     />
                 </div>
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b">
-                                <th className="py-3 pr-4 text-left font-medium">
-                                    {t('Name')}
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium">
-                                    {t('E-mail')}
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium">
-                                    {t('Manual role')}
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium">
-                                    {t('From relatie type')}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <TableFrame>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t('Name')}</TableHead>
+                                <TableHead>{t('E-mail')}</TableHead>
+                                <TableHead>{t('Manual role')}</TableHead>
+                                <TableHead>{t('From relatie type')}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {users.map((user) => (
-                                <tr key={user.id} className="border-b">
-                                    <td className="py-2 pr-4">{user.name}</td>
-                                    <td className="px-4 py-2 text-muted-foreground">
+                                <TableRow key={user.id}>
+                                    <TableCell className="py-2">
+                                        {user.name}
+                                    </TableCell>
+                                    <TableCell className="py-2 text-muted-foreground">
                                         {user.email}
-                                    </td>
-                                    <td className="px-4 py-2">
+                                    </TableCell>
+                                    <TableCell className="py-2">
                                         <Select
                                             value={manualRole(user)}
                                             onValueChange={(value) =>
@@ -135,8 +139,8 @@ export default function Users({
                                                 ))}
                                             </SelectContent>
                                         </Select>
-                                    </td>
-                                    <td className="px-4 py-2">
+                                    </TableCell>
+                                    <TableCell className="py-2">
                                         {user.derived_roles.length === 0 ? (
                                             <span className="text-muted-foreground">
                                                 &mdash;
@@ -151,12 +155,12 @@ export default function Users({
                                                 {user.derived_roles.join(', ')}
                                             </span>
                                         )}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
+                </TableFrame>
             </div>
         </AppLayout>
     );

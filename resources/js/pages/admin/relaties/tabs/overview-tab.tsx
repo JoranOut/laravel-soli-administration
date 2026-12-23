@@ -1,8 +1,8 @@
 import { useForm } from '@inertiajs/react';
+import { FormCard, FormFieldset } from '@/components/form-card';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,11 +52,8 @@ export default function RelatieOverviewTab({ relatie }: Props) {
 
     if (!can('relaties.edit')) {
         return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('Personal information')}</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <FormCard>
+                <FormFieldset legend={t('Personal information')}>
                     <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <dt className="text-sm text-muted-foreground">
@@ -99,17 +96,14 @@ export default function RelatieOverviewTab({ relatie }: Props) {
                             </dd>
                         </div>
                     </dl>
-                </CardContent>
-            </Card>
+                </FormFieldset>
+            </FormCard>
         );
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('Personal information')}</CardTitle>
-            </CardHeader>
-            <CardContent>
+        <FormCard>
+            <FormFieldset legend={t('Personal information')}>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
@@ -209,7 +203,7 @@ export default function RelatieOverviewTab({ relatie }: Props) {
                         {t('Save')}
                     </Button>
                 </form>
-            </CardContent>
-        </Card>
+            </FormFieldset>
+        </FormCard>
     );
 }

@@ -1,13 +1,21 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Mail, Pencil, ShieldCheck, Trash } from 'lucide-react';
+import {
+    ArrowLeft,
+    Mail,
+    Pencil,
+    ShieldCheck,
+    Trash,
+    Users,
+} from 'lucide-react';
 import { useState } from 'react';
 
+import { AccentSection } from '@/components/accent-section';
 import { CopyEmailsDialog } from '@/components/admin/copy-emails-dialog';
 import { RelatieLink } from '@/components/admin/relatie-link';
 import InputError from '@/components/input-error';
+import { PageBanner, bannerBadgeClass } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
@@ -92,67 +100,68 @@ export default function OnderdeelShow({
         >
             <Head title={onderdeel.naam} />
             <div className="space-y-6 p-4">
-                <Button variant="ghost" size="sm" asChild>
-                    <Link href="/admin/onderdelen">
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        {t('Back')}
-                    </Link>
-                </Button>
-
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                        <h2 className="text-2xl font-bold break-words">
+                <PageBanner
+                    eyebrow={
+                        <Link
+                            href="/admin/onderdelen"
+                            className="inline-flex items-center gap-1 hover:underline"
+                        >
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                            {t('Sections')}
+                        </Link>
+                    }
+                    title={
+                        <>
                             {onderdeel.naam}
                             {onderdeel.afkorting && (
-                                <span className="ml-2 text-lg text-muted-foreground">
+                                <span className="ml-2 text-lg font-normal text-soli-cream/70">
                                     ({onderdeel.afkorting})
                                 </span>
                             )}
-                        </h2>
-                        {onderdeel.beschrijving && (
-                            <p className="text-muted-foreground">
-                                {onderdeel.beschrijving}
-                            </p>
-                        )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline">{t(onderdeel.type)}</Badge>
-                        <Badge
-                            variant={onderdeel.actief ? 'default' : 'outline'}
-                        >
-                            {onderdeel.actief ? t('Active') : t('Inactive')}
+                        </>
+                    }
+                    description={onderdeel.beschrijving}
+                >
+                    <Badge variant="outline" className={bannerBadgeClass}>
+                        {t(onderdeel.type)}
+                    </Badge>
+                    <Badge
+                        variant="outline"
+                        className={
+                            onderdeel.actief
+                                ? 'border-transparent bg-soli-gold text-soli-ink'
+                                : bannerBadgeClass
+                        }
+                    >
+                        {onderdeel.actief ? t('Active') : t('Inactive')}
+                    </Badge>
+                    {onderdeel.beheerd_in_admin && (
+                        <Badge variant="outline" className={bannerBadgeClass}>
+                            <ShieldCheck className="mr-1 h-3 w-3" />
+                            {t('Admin-managed')}
                         </Badge>
-                        {onderdeel.beheerd_in_admin && (
-                            <Badge
-                                variant="outline"
-                                className="border-blue-300 text-blue-600"
-                            >
-                                <ShieldCheck className="mr-1 h-3 w-3" />
-                                {t('Admin-managed')}
-                            </Badge>
-                        )}
-                        {can('onderdelen.edit') && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setEditOpen(true)}
-                            >
-                                <Pencil className="mr-2 h-4 w-4" />
-                                {t('Edit')}
-                            </Button>
-                        )}
-                        {can('onderdelen.delete') && (
-                            <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => setDeleteOpen(true)}
-                            >
-                                <Trash className="mr-2 h-4 w-4" />
-                                {t('Delete')}
-                            </Button>
-                        )}
-                    </div>
-                </div>
+                    )}
+                    {can('onderdelen.edit') && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setEditOpen(true)}
+                        >
+                            <Pencil className="mr-2 h-4 w-4" />
+                            {t('Edit')}
+                        </Button>
+                    )}
+                    {can('onderdelen.delete') && (
+                        <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => setDeleteOpen(true)}
+                        >
+                            <Trash className="mr-2 h-4 w-4" />
+                            {t('Delete')}
+                        </Button>
+                    )}
+                </PageBanner>
 
                 {/* Edit dialog */}
                 <Dialog open={editOpen} onOpenChange={setEditOpen}>
@@ -302,24 +311,19 @@ export default function OnderdeelShow({
                     relaties={onderdeel.relaties ?? []}
                 />
 
-                <Card>
-                    <CardHeader>
-                        <div className="flex items-center justify-between">
-                            <CardTitle>
-                                {t('Members')} (
-                                {onderdeel.relaties?.length ?? 0})
-                            </CardTitle>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setEmailDialogOpen(true)}
-                            >
-                                <Mail className="mr-2 h-4 w-4" />
-                                {t('Copy emails')}
-                            </Button>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
+                <AccentSection
+                    icon={Users}
+                    title={`${t('Members')} (${onderdeel.relaties?.length ?? 0})`}
+                >
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEmailDialogOpen(true)}
+                    >
+                        <Mail className="mr-2 h-4 w-4" />
+                        {t('Copy emails')}
+                    </Button>
+                    <div>
                         {onderdeel.relaties && onderdeel.relaties.length > 0 ? (
                             <div className="space-y-2">
                                 {onderdeel.relaties.map((relatie) => {
@@ -328,7 +332,7 @@ export default function OnderdeelShow({
                                     return (
                                         <div
                                             key={relatie.id}
-                                            className="flex items-center justify-between rounded-md border p-3"
+                                            className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3 even:bg-soli-cream/60"
                                         >
                                             <div className="flex items-center gap-2">
                                                 <RelatieLink
@@ -341,6 +345,7 @@ export default function OnderdeelShow({
                                                     <Badge
                                                         key={type.id}
                                                         variant="outline"
+                                                        className="border-soli-line font-normal text-muted-foreground"
                                                     >
                                                         {type.naam}
                                                     </Badge>
@@ -351,7 +356,11 @@ export default function OnderdeelShow({
                                                     </Badge>
                                                 )}
                                                 {instruments.map((soort) => (
-                                                    <Badge key={soort}>
+                                                    <Badge
+                                                        key={soort}
+                                                        variant="outline"
+                                                        className="border-soli-line font-normal text-muted-foreground"
+                                                    >
                                                         {soort}
                                                     </Badge>
                                                 ))}
@@ -365,8 +374,8 @@ export default function OnderdeelShow({
                                 {t('No members.')}
                             </p>
                         )}
-                    </CardContent>
-                </Card>
+                    </div>
+                </AccentSection>
             </div>
         </AppLayout>
     );

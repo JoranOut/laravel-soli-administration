@@ -1,8 +1,8 @@
 import { router, useForm } from '@inertiajs/react';
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { FormCard, FormFieldset } from '@/components/form-card';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
     DialogClose,
@@ -205,11 +205,11 @@ export default function RelatieAccountTab({ relatie, users }: Props) {
 
     if (!relatie.user) {
         return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('Linked user account')}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
+            <FormCard>
+                <FormFieldset
+                    legend={t('Linked user account')}
+                    className="space-y-6"
+                >
                     <p className="text-muted-foreground">
                         {t('No linked user account.')}
                     </p>
@@ -267,17 +267,17 @@ export default function RelatieAccountTab({ relatie, users }: Props) {
                             {t('Link')}
                         </Button>
                     </div>
-                </CardContent>
-            </Card>
+                </FormFieldset>
+            </FormCard>
         );
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('Linked user account')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
+        <FormCard>
+            <FormFieldset
+                legend={t('Linked user account')}
+                className="space-y-6"
+            >
                 <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <dt className="text-sm text-muted-foreground">
@@ -382,7 +382,7 @@ export default function RelatieAccountTab({ relatie, users }: Props) {
                         </Dialog>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </FormFieldset>
+        </FormCard>
     );
 }

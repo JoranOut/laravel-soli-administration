@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
+import { FormCard, FormFieldset } from '@/components/form-card';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/use-translation';
@@ -42,25 +42,28 @@ export default function Step4Education({ data, setData, errors }: Props) {
     };
 
     return (
-        <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>{t('Training')}</CardTitle>
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                        setData('opleidingen', [
-                            ...data.opleidingen,
-                            emptyOpleiding(),
-                        ])
-                    }
-                >
-                    <Plus className="mr-2 h-4 w-4" />
-                    {t('Add training')}
-                </Button>
-            </CardHeader>
-            <CardContent>
+        <FormCard>
+            <FormFieldset
+                legend={t('Training')}
+                action={
+                    <>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                                setData('opleidingen', [
+                                    ...data.opleidingen,
+                                    emptyOpleiding(),
+                                ])
+                            }
+                        >
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t('Add training')}
+                        </Button>
+                    </>
+                }
+            >
                 {data.opleidingen.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         {t('No data entered')}
@@ -68,7 +71,10 @@ export default function Step4Education({ data, setData, errors }: Props) {
                 ) : (
                     <div className="space-y-4">
                         {data.opleidingen.map((opl, index) => (
-                            <div key={index} className="rounded-md border p-4">
+                            <div
+                                key={index}
+                                className="rounded-md border border-soli-line bg-background p-4"
+                            >
                                 <div className="mb-3 flex items-center justify-between">
                                     <span className="text-sm font-medium">
                                         {t('Training')} {index + 1}
@@ -195,7 +201,7 @@ export default function Step4Education({ data, setData, errors }: Props) {
                         ))}
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </FormFieldset>
+        </FormCard>
     );
 }

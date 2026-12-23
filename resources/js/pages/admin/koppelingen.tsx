@@ -1,6 +1,8 @@
 import { Head, router } from '@inertiajs/react';
+import { UserRoundX, UsersRound } from 'lucide-react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import { AccentSection } from '@/components/accent-section';
+import { PageBanner } from '@/components/page-banner';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -18,6 +20,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFrame,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { useTranslation } from '@/hooks/use-translation';
 import type { Translate } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
@@ -74,10 +85,12 @@ function UserRow({
     }
 
     return (
-        <tr className="border-b">
-            <td className="py-2 pr-4">{user.name}</td>
-            <td className="px-4 py-2 text-muted-foreground">{user.email}</td>
-            <td className="px-4 py-2">
+        <TableRow>
+            <TableCell className="py-2">{user.name}</TableCell>
+            <TableCell className="py-2 text-muted-foreground">
+                {user.email}
+            </TableCell>
+            <TableCell className="py-2">
                 <div className="flex items-center gap-2">
                     <Select
                         value={selectedRelatieId}
@@ -134,8 +147,8 @@ function UserRow({
                         </DialogContent>
                     </Dialog>
                 </div>
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 }
 
@@ -160,10 +173,10 @@ function RelatieRow({
     }
 
     return (
-        <tr className="border-b">
-            <td className="py-2 pr-4">{relatie.relatie_nummer}</td>
-            <td className="px-4 py-2">{relatie.volledige_naam}</td>
-            <td className="px-4 py-2">
+        <TableRow>
+            <TableCell className="py-2">{relatie.relatie_nummer}</TableCell>
+            <TableCell className="py-2">{relatie.volledige_naam}</TableCell>
+            <TableCell className="py-2">
                 <div className="flex items-center gap-2">
                     <Select
                         value={selectedUserId}
@@ -184,8 +197,8 @@ function RelatieRow({
                         {t('Link')}
                     </Button>
                 </div>
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 }
 
@@ -206,92 +219,91 @@ export default function Koppelingen({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={t('User-relation links')} />
 
-            <div className="space-y-12 p-4">
-                <div className="space-y-6">
-                    <Heading
-                        title={t('Users without a relation')}
-                        description={t(
-                            'These users do not have a linked relation record',
-                        )}
-                    />
+            <div className="space-y-10 p-4">
+                <PageBanner
+                    eyebrow={t('Access')}
+                    title={t('User-relation links')}
+                />
 
-                    <div className="overflow-x-auto">
+                <AccentSection
+                    icon={UserRoundX}
+                    title={t('Users without a relation')}
+                    description={t(
+                        'These users do not have a linked relation record',
+                    )}
+                >
+                    <div>
                         {unlinkedUsers.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 {t('No unlinked users found.')}
                             </p>
                         ) : (
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b">
-                                        <th className="py-3 pr-4 text-left font-medium">
-                                            {t('Name')}
-                                        </th>
-                                        <th className="px-4 py-3 text-left font-medium">
-                                            {t('E-mail')}
-                                        </th>
-                                        <th className="px-4 py-3 text-left font-medium">
-                                            {t('Actions')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {unlinkedUsers.map((user) => (
-                                        <UserRow
-                                            key={user.id}
-                                            user={user}
-                                            relaties={unlinkedRelaties}
-                                            t={t}
-                                        />
-                                    ))}
-                                </tbody>
-                            </table>
+                            <TableFrame>
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>{t('Name')}</TableHead>
+                                            <TableHead>{t('E-mail')}</TableHead>
+                                            <TableHead>
+                                                {t('Actions')}
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {unlinkedUsers.map((user) => (
+                                            <UserRow
+                                                key={user.id}
+                                                user={user}
+                                                relaties={unlinkedRelaties}
+                                                t={t}
+                                            />
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </TableFrame>
                         )}
                     </div>
-                </div>
+                </AccentSection>
 
-                <div className="space-y-6">
-                    <Heading
-                        title={t('Relations without a user')}
-                        description={t(
-                            'These active relations do not have a linked user account',
-                        )}
-                    />
-
-                    <div className="overflow-x-auto">
+                <AccentSection
+                    icon={UsersRound}
+                    title={t('Relations without a user')}
+                    description={t(
+                        'These active relations do not have a linked user account',
+                    )}
+                >
+                    <div>
                         {unlinkedRelaties.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 {t('No unlinked relations found.')}
                             </p>
                         ) : (
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b">
-                                        <th className="py-3 pr-4 text-left font-medium">
-                                            {t('No.')}
-                                        </th>
-                                        <th className="px-4 py-3 text-left font-medium">
-                                            {t('Name')}
-                                        </th>
-                                        <th className="px-4 py-3 text-left font-medium">
-                                            {t('Link to user')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {unlinkedRelaties.map((relatie) => (
-                                        <RelatieRow
-                                            key={relatie.id}
-                                            relatie={relatie}
-                                            users={unlinkedUsers}
-                                            t={t}
-                                        />
-                                    ))}
-                                </tbody>
-                            </table>
+                            <TableFrame>
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>{t('No.')}</TableHead>
+                                            <TableHead>{t('Name')}</TableHead>
+                                            <TableHead>
+                                                {t('Link to user')}
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {unlinkedRelaties.map((relatie) => (
+                                            <RelatieRow
+                                                key={relatie.id}
+                                                relatie={relatie}
+                                                users={unlinkedUsers}
+                                                t={t}
+                                            />
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </TableFrame>
                         )}
                     </div>
-                </div>
+                </AccentSection>
             </div>
         </AppLayout>
     );

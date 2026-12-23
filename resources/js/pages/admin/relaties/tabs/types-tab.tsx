@@ -2,9 +2,9 @@ import { router, useForm } from '@inertiajs/react';
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { DateRangeDisplay } from '@/components/admin/date-range-display';
+import { FormCard, FormFieldset } from '@/components/form-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -268,155 +268,185 @@ export default function RelatieTypesTab({
     };
 
     return (
-        <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>{t('Types')}</CardTitle>
-                {can('relaties.edit') && (
-                    <Dialog open={open} onOpenChange={setOpen}>
-                        <DialogTrigger asChild>
-                            <Button size="sm">
-                                <Plus className="mr-2 h-4 w-4" />
-                                {t('Add')}
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>{t('Add type')}</DialogTitle>
-                            </DialogHeader>
-                            <form onSubmit={handleSubmit} className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label>{t('Type')}</Label>
-                                    <Select
-                                        value={data.relatie_type_id}
-                                        onValueChange={(v) =>
-                                            setData('relatie_type_id', v)
-                                        }
+        <FormCard>
+            <FormFieldset
+                legend={t('Types')}
+                action={
+                    <>
+                        {can('relaties.edit') && (
+                            <Dialog open={open} onOpenChange={setOpen}>
+                                <DialogTrigger asChild>
+                                    <Button size="sm">
+                                        <Plus className="mr-2 h-4 w-4" />
+                                        {t('Add')}
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>
+                                            {t('Add type')}
+                                        </DialogTitle>
+                                    </DialogHeader>
+                                    <form
+                                        onSubmit={handleSubmit}
+                                        className="space-y-4"
                                     >
-                                        <SelectTrigger>
-                                            <SelectValue
-                                                placeholder={t('Select type')}
-                                            />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {relatieTypes.map((type) => (
-                                                <SelectItem
-                                                    key={type.id}
-                                                    value={type.id.toString()}
-                                                >
-                                                    {type.naam}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label>{t('From')}</Label>
-                                        <Input
-                                            type="date"
-                                            value={data.van}
-                                            onChange={(e) =>
-                                                setData('van', e.target.value)
-                                            }
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>{t('Until')}</Label>
-                                        <Input
-                                            type="date"
-                                            value={data.tot}
-                                            onChange={(e) =>
-                                                setData('tot', e.target.value)
-                                            }
-                                        />
-                                    </div>
-                                </div>
-                                {!isLid && data.relatie_type_id && (
-                                    <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label>
-                                                {t('Function (optional)')}
-                                            </Label>
-                                            <Input
-                                                value={data.functie}
-                                                onChange={(e) =>
+                                            <Label>{t('Type')}</Label>
+                                            <Select
+                                                value={data.relatie_type_id}
+                                                onValueChange={(v) =>
                                                     setData(
-                                                        'functie',
-                                                        e.target.value,
+                                                        'relatie_type_id',
+                                                        v,
                                                     )
                                                 }
-                                                placeholder={t(
-                                                    'e.g. Chairman, Treasurer',
-                                                )}
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>
-                                                {t('Email (optional)')}
-                                            </Label>
-                                            <Input
-                                                type="email"
-                                                value={data.email}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'email',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-                                {selectedType?.onderdeel_koppelbaar && (
-                                    <div className="space-y-2">
-                                        <Label>{t('Section (optional)')}</Label>
-                                        <Select
-                                            value={data.onderdeel_id}
-                                            onValueChange={(v) =>
-                                                setData(
-                                                    'onderdeel_id',
-                                                    v === 'none' ? '' : v,
-                                                )
-                                            }
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue
-                                                    placeholder={t(
-                                                        'Select section',
+                                            >
+                                                <SelectTrigger>
+                                                    <SelectValue
+                                                        placeholder={t(
+                                                            'Select type',
+                                                        )}
+                                                    />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {relatieTypes.map(
+                                                        (type) => (
+                                                            <SelectItem
+                                                                key={type.id}
+                                                                value={type.id.toString()}
+                                                            >
+                                                                {type.naam}
+                                                            </SelectItem>
+                                                        ),
                                                     )}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="space-y-2">
+                                                <Label>{t('From')}</Label>
+                                                <Input
+                                                    type="date"
+                                                    value={data.van}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'van',
+                                                            e.target.value,
+                                                        )
+                                                    }
                                                 />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="none">
-                                                    -
-                                                </SelectItem>
-                                                {onderdelen.map((o) => (
-                                                    <SelectItem
-                                                        key={o.id}
-                                                        value={o.id.toString()}
-                                                    >
-                                                        {o.naam}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                )}
-                                <Button type="submit" disabled={processing}>
-                                    {t('Save')}
-                                </Button>
-                            </form>
-                        </DialogContent>
-                    </Dialog>
-                )}
-            </CardHeader>
-            <CardContent>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label>{t('Until')}</Label>
+                                                <Input
+                                                    type="date"
+                                                    value={data.tot}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'tot',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                        </div>
+                                        {!isLid && data.relatie_type_id && (
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-2">
+                                                    <Label>
+                                                        {t(
+                                                            'Function (optional)',
+                                                        )}
+                                                    </Label>
+                                                    <Input
+                                                        value={data.functie}
+                                                        onChange={(e) =>
+                                                            setData(
+                                                                'functie',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        placeholder={t(
+                                                            'e.g. Chairman, Treasurer',
+                                                        )}
+                                                    />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label>
+                                                        {t('Email (optional)')}
+                                                    </Label>
+                                                    <Input
+                                                        type="email"
+                                                        value={data.email}
+                                                        onChange={(e) =>
+                                                            setData(
+                                                                'email',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                        {selectedType?.onderdeel_koppelbaar && (
+                                            <div className="space-y-2">
+                                                <Label>
+                                                    {t('Section (optional)')}
+                                                </Label>
+                                                <Select
+                                                    value={data.onderdeel_id}
+                                                    onValueChange={(v) =>
+                                                        setData(
+                                                            'onderdeel_id',
+                                                            v === 'none'
+                                                                ? ''
+                                                                : v,
+                                                        )
+                                                    }
+                                                >
+                                                    <SelectTrigger>
+                                                        <SelectValue
+                                                            placeholder={t(
+                                                                'Select section',
+                                                            )}
+                                                        />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="none">
+                                                            -
+                                                        </SelectItem>
+                                                        {onderdelen.map((o) => (
+                                                            <SelectItem
+                                                                key={o.id}
+                                                                value={o.id.toString()}
+                                                            >
+                                                                {o.naam}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        )}
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            {t('Save')}
+                                        </Button>
+                                    </form>
+                                </DialogContent>
+                            </Dialog>
+                        )}
+                    </>
+                }
+            >
                 {relatie.types && relatie.types.length > 0 ? (
                     <div className="space-y-3">
                         {relatie.types.map((type) => (
                             <div
                                 key={`${type.id}-${type.pivot?.van}`}
-                                className="flex items-start justify-between gap-3 rounded-md border p-3 sm:items-center"
+                                className="flex items-start justify-between gap-3 rounded-md border border-soli-line bg-background p-3 sm:items-center"
                             >
                                 <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
                                     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 sm:contents">
@@ -469,7 +499,7 @@ export default function RelatieTypesTab({
                         {t('No types.')}
                     </p>
                 )}
-            </CardContent>
-        </Card>
+            </FormFieldset>
+        </FormCard>
     );
 }

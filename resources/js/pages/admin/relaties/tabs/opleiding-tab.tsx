@@ -1,9 +1,9 @@
 import { router, useForm } from '@inertiajs/react';
 import { GraduationCap, Award, FileCheck, Plus, Pencil } from 'lucide-react';
 import { useState } from 'react';
+import { FormCard, FormFieldset } from '@/components/form-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -655,20 +655,21 @@ export default function RelatieOpleidingTab({ relatie }: Props) {
                 </div>
             )}
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <GraduationCap className="h-4 w-4" />
-                        {t('Training')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
+            <FormCard>
+                <FormFieldset
+                    legend={
+                        <span className="inline-flex items-center gap-2">
+                            <GraduationCap className="h-4 w-4" />
+                            {t('Training')}
+                        </span>
+                    }
+                >
                     {relatie.opleidingen && relatie.opleidingen.length > 0 ? (
                         <div className="space-y-3">
                             {relatie.opleidingen.map((opl) => (
                                 <div
                                     key={opl.id}
-                                    className="flex items-center justify-between rounded-md border p-3"
+                                    className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                 >
                                     <div>
                                         <p className="font-medium">
@@ -708,23 +709,22 @@ export default function RelatieOpleidingTab({ relatie }: Props) {
                             {t('No training.')}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </FormFieldset>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <FileCheck className="h-4 w-4" />
-                        {t("Diploma's")}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
+                <FormFieldset
+                    legend={
+                        <span className="inline-flex items-center gap-2">
+                            <FileCheck className="h-4 w-4" />
+                            {t("Diploma's")}
+                        </span>
+                    }
+                >
                     {relatie.diplomas && relatie.diplomas.length > 0 ? (
                         <div className="space-y-3">
                             {relatie.diplomas.map((diploma) => (
                                 <div
                                     key={diploma.id}
-                                    className="flex items-center justify-between rounded-md border p-3"
+                                    className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                 >
                                     <div className="flex flex-wrap items-center gap-2">
                                         <p className="font-medium">
@@ -750,23 +750,22 @@ export default function RelatieOpleidingTab({ relatie }: Props) {
                             {t("No diploma's.")}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </FormFieldset>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Award className="h-4 w-4" />
-                        {t('Badges')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
+                <FormFieldset
+                    legend={
+                        <span className="inline-flex items-center gap-2">
+                            <Award className="h-4 w-4" />
+                            {t('Badges')}
+                        </span>
+                    }
+                >
                     {relatie.insignes && relatie.insignes.length > 0 ? (
                         <div className="space-y-3">
                             {relatie.insignes.map((ins) => (
                                 <div
                                     key={ins.id}
-                                    className="flex items-center justify-between rounded-md border p-3"
+                                    className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                 >
                                     <div>
                                         <p className="font-medium">
@@ -790,8 +789,8 @@ export default function RelatieOpleidingTab({ relatie }: Props) {
                             {t('No badges.')}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </FormFieldset>
+            </FormCard>
         </div>
     );
 }

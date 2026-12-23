@@ -3,9 +3,9 @@ import { Pencil, Plus, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { DateRangeDisplay } from '@/components/admin/date-range-display';
 import { InstrumentMultiSelect } from '@/components/admin/instrument-multi-select';
+import { FormCard, FormFieldset } from '@/components/form-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -580,18 +580,15 @@ export default function RelatieLidmaatschapTab({
                 </div>
             )}
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('Membership periods')}</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <FormCard>
+                <FormFieldset legend={t('Membership periods')}>
                     {relatie.relatie_sinds &&
                     relatie.relatie_sinds.length > 0 ? (
                         <div className="space-y-3">
                             {relatie.relatie_sinds.map((rs) => (
                                 <div
                                     key={rs.id}
-                                    className="flex items-center justify-between rounded-md border p-3"
+                                    className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                 >
                                     <div>
                                         <DateRangeDisplay
@@ -619,14 +616,9 @@ export default function RelatieLidmaatschapTab({
                             {t('No membership periods.')}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </FormFieldset>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('Sections')}</CardTitle>
-                </CardHeader>
-                <CardContent>
+                <FormFieldset legend={t('Sections')}>
                     {relatie.onderdelen && relatie.onderdelen.length > 0 ? (
                         <div className="space-y-3">
                             {relatie.onderdelen.map((onderdeel) => {
@@ -636,7 +628,7 @@ export default function RelatieLidmaatschapTab({
                                 return (
                                     <div
                                         key={`${onderdeel.id}-${onderdeel.pivot?.van}`}
-                                        className="flex items-center justify-between rounded-md border p-3"
+                                        className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                     >
                                         <div>
                                             <p className="font-medium">
@@ -701,8 +693,8 @@ export default function RelatieLidmaatschapTab({
                             {t('No sections.')}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </FormFieldset>
+            </FormCard>
         </div>
     );
 }
