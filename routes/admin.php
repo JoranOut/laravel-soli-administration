@@ -92,21 +92,24 @@ Route::middleware(['auth', 'verified', 'permission:relaties.view'])->group(funct
 
     // Relatie sub-resources
     Route::middleware('permission:relaties.edit')->group(function () {
-        Route::post('admin/relaties/{relatie}/adressen', [RelatieContactController::class, 'storeAdres'])->name('admin.relaties.adressen.store');
-        Route::put('admin/relaties/{relatie}/adressen/{adres}', [RelatieContactController::class, 'updateAdres'])->name('admin.relaties.adressen.update');
-        Route::delete('admin/relaties/{relatie}/adressen/{adres}', [RelatieContactController::class, 'destroyAdres'])->name('admin.relaties.adressen.destroy');
+        // Contact details also need the permission that reveals them.
+        Route::middleware('permission:relaties.contact.view')->group(function () {
+            Route::post('admin/relaties/{relatie}/adressen', [RelatieContactController::class, 'storeAdres'])->name('admin.relaties.adressen.store');
+            Route::put('admin/relaties/{relatie}/adressen/{adres}', [RelatieContactController::class, 'updateAdres'])->name('admin.relaties.adressen.update');
+            Route::delete('admin/relaties/{relatie}/adressen/{adres}', [RelatieContactController::class, 'destroyAdres'])->name('admin.relaties.adressen.destroy');
 
-        Route::post('admin/relaties/{relatie}/emails', [RelatieContactController::class, 'storeEmail'])->name('admin.relaties.emails.store');
-        Route::put('admin/relaties/{relatie}/emails/{email}', [RelatieContactController::class, 'updateEmail'])->name('admin.relaties.emails.update');
-        Route::delete('admin/relaties/{relatie}/emails/{email}', [RelatieContactController::class, 'destroyEmail'])->name('admin.relaties.emails.destroy');
+            Route::post('admin/relaties/{relatie}/emails', [RelatieContactController::class, 'storeEmail'])->name('admin.relaties.emails.store');
+            Route::put('admin/relaties/{relatie}/emails/{email}', [RelatieContactController::class, 'updateEmail'])->name('admin.relaties.emails.update');
+            Route::delete('admin/relaties/{relatie}/emails/{email}', [RelatieContactController::class, 'destroyEmail'])->name('admin.relaties.emails.destroy');
 
-        Route::post('admin/relaties/{relatie}/telefoons', [RelatieContactController::class, 'storeTelefoon'])->name('admin.relaties.telefoons.store');
-        Route::put('admin/relaties/{relatie}/telefoons/{telefoon}', [RelatieContactController::class, 'updateTelefoon'])->name('admin.relaties.telefoons.update');
-        Route::delete('admin/relaties/{relatie}/telefoons/{telefoon}', [RelatieContactController::class, 'destroyTelefoon'])->name('admin.relaties.telefoons.destroy');
+            Route::post('admin/relaties/{relatie}/telefoons', [RelatieContactController::class, 'storeTelefoon'])->name('admin.relaties.telefoons.store');
+            Route::put('admin/relaties/{relatie}/telefoons/{telefoon}', [RelatieContactController::class, 'updateTelefoon'])->name('admin.relaties.telefoons.update');
+            Route::delete('admin/relaties/{relatie}/telefoons/{telefoon}', [RelatieContactController::class, 'destroyTelefoon'])->name('admin.relaties.telefoons.destroy');
 
-        Route::post('admin/relaties/{relatie}/giro-gegevens', [RelatieContactController::class, 'storeGiroGegeven'])->name('admin.relaties.giro-gegevens.store');
-        Route::put('admin/relaties/{relatie}/giro-gegevens/{giroGegeven}', [RelatieContactController::class, 'updateGiroGegeven'])->name('admin.relaties.giro-gegevens.update');
-        Route::delete('admin/relaties/{relatie}/giro-gegevens/{giroGegeven}', [RelatieContactController::class, 'destroyGiroGegeven'])->name('admin.relaties.giro-gegevens.destroy');
+            Route::post('admin/relaties/{relatie}/giro-gegevens', [RelatieContactController::class, 'storeGiroGegeven'])->name('admin.relaties.giro-gegevens.store');
+            Route::put('admin/relaties/{relatie}/giro-gegevens/{giroGegeven}', [RelatieContactController::class, 'updateGiroGegeven'])->name('admin.relaties.giro-gegevens.update');
+            Route::delete('admin/relaties/{relatie}/giro-gegevens/{giroGegeven}', [RelatieContactController::class, 'destroyGiroGegeven'])->name('admin.relaties.giro-gegevens.destroy');
+        });
 
         Route::post('admin/relaties/{relatie}/types', [RelatieTypeController::class, 'store'])->name('admin.relaties.types.store');
         Route::put('admin/relaties/{relatie}/types/{pivotId}', [RelatieTypeController::class, 'update'])->name('admin.relaties.types.update');

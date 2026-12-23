@@ -75,7 +75,9 @@ export default function RelatieShow({
     const tabs: Tab[] = [
         { key: 'overview', label: t('Overview') },
         { key: 'types', label: t('Types') },
-        ...(seesAllRelaties ? [{ key: 'contact', label: t('Contact') }] : []),
+        ...(can('relaties.contact.view')
+            ? [{ key: 'contact', label: t('Contact') }]
+            : []),
         { key: 'lidmaatschap', label: t('Membership') },
         ...(seesAllRelaties
             ? [
@@ -174,9 +176,10 @@ export default function RelatieShow({
                             onderdelen={onderdelen ?? []}
                         />
                     )}
-                    {activeTab === 'contact' && (
-                        <RelatieContactTab relatie={relatie} />
-                    )}
+                    {activeTab === 'contact' &&
+                        can('relaties.contact.view') && (
+                            <RelatieContactTab relatie={relatie} />
+                        )}
                     {activeTab === 'lidmaatschap' && (
                         <RelatieLidmaatschapTab
                             relatie={relatie}

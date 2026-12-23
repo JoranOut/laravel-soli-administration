@@ -242,14 +242,16 @@ export default function RelatiesIndex({
                             </label>
                         </div>
 
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setEmailDialogOpen(true)}
-                        >
-                            <Mail className="mr-2 h-4 w-4" />
-                            {t('Copy emails')}
-                        </Button>
+                        {can('relaties.contact.view') && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setEmailDialogOpen(true)}
+                            >
+                                <Mail className="mr-2 h-4 w-4" />
+                                {t('Copy emails')}
+                            </Button>
+                        )}
                     </div>
                 </div>
 

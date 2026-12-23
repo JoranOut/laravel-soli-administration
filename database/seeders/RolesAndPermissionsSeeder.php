@@ -43,6 +43,11 @@ class RolesAndPermissionsSeeder extends Seeder
         // joiners and leavers, so not implied by relaties.view.
         Permission::findOrCreate('ledenverloop.view');
 
+        // Addresses, emails, phone numbers and bank details. Split off from
+        // relaties.view so contactpersoon can see a member's record without
+        // their contact details.
+        Permission::findOrCreate('relaties.contact.view');
+
         // Admin: all permissions
         Role::findOrCreate('admin')
             ->syncPermissions(Permission::all());
@@ -54,6 +59,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'contact.view',
                 'relaties.view',
                 'relaties.view.all',
+                'relaties.contact.view',
                 'ledenverloop.view',
                 'onderdelen.view',
                 'instrumenten.view',
@@ -88,6 +94,7 @@ class RolesAndPermissionsSeeder extends Seeder
         Role::findOrCreate('minimal')
             ->syncPermissions([
                 'relaties.view',
+                'relaties.contact.view',
                 'contact.view',
             ]);
     }

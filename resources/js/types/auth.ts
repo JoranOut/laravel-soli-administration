@@ -22,6 +22,7 @@ export type StandalonePermission =
     | 'dashboard.view'
     | 'contact.view'
     | 'relaties.view.all'
+    | 'relaties.contact.view'
     | 'ledenverloop.view'
     | 'beheer.manage';
 export type Permission = `${CrudResource}.${CrudAction}` | StandalonePermission;
