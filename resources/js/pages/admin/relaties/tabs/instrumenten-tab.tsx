@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { DateRangeDisplay } from '@/components/admin/date-range-display';
+import { FormCard, FormFieldset } from '@/components/form-card';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
 import type { Relatie } from '@/types/admin';
 
@@ -29,11 +29,8 @@ export default function RelatieInstrumentenTab({ relatie }: Props) {
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('Soli instruments')}</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <FormCard>
+                <FormFieldset legend={t('Soli instruments')}>
                     {relatie.instrument_bespelers &&
                     relatie.instrument_bespelers.filter((b) => !b.tot).length >
                         0 ? (
@@ -43,7 +40,7 @@ export default function RelatieInstrumentenTab({ relatie }: Props) {
                                 .map((bespeler) => (
                                     <div
                                         key={bespeler.id}
-                                        className="flex items-center justify-between rounded-md border p-3"
+                                        className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                     >
                                         <div>
                                             <p className="font-medium">
@@ -113,24 +110,21 @@ export default function RelatieInstrumentenTab({ relatie }: Props) {
                             {t('No Soli instruments.')}
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </FormFieldset>
+            </FormCard>
 
             {relatie.instrument_bespelers &&
                 relatie.instrument_bespelers.filter((b) => b.tot).length >
                     0 && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('Previous instruments')}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
+                    <FormCard>
+                        <FormFieldset legend={t('Previous instruments')}>
                             <div className="space-y-3">
                                 {relatie.instrument_bespelers
                                     .filter((b) => b.tot)
                                     .map((bespeler) => (
                                         <div
                                             key={bespeler.id}
-                                            className="flex items-center justify-between rounded-md border p-3"
+                                            className="flex items-center justify-between rounded-md border border-soli-line bg-background p-3"
                                         >
                                             <div>
                                                 <p className="font-medium">
@@ -149,8 +143,8 @@ export default function RelatieInstrumentenTab({ relatie }: Props) {
                                         </div>
                                     ))}
                             </div>
-                        </CardContent>
-                    </Card>
+                        </FormFieldset>
+                    </FormCard>
                 )}
         </div>
     );

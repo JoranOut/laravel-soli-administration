@@ -48,7 +48,7 @@ export function TabNavigation({
                     ))}
                 </SelectContent>
             </Select>
-            <div className="hidden border-b sm:block">
+            <div className="hidden border-b border-soli-sand sm:block">
                 <nav
                     className="-mb-px flex gap-2 overflow-x-auto"
                     aria-label="Tabs"
@@ -61,7 +61,7 @@ export function TabNavigation({
                             className={cn(
                                 'rounded-none border-b-2 border-transparent',
                                 activeTab === tab.key &&
-                                    'border-primary text-primary',
+                                    'border-soli-gold text-soli-maroon dark:text-soli-gold',
                             )}
                             onClick={() => onTabChange(tab.key)}
                         >

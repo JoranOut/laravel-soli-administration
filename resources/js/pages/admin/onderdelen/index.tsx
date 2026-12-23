@@ -7,6 +7,7 @@ import { DataTable } from '@/components/admin/data-table';
 import type { Column } from '@/components/admin/data-table';
 import { SearchInput } from '@/components/admin/search-input';
 import InputError from '@/components/input-error';
+import { PageBanner } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -67,7 +68,14 @@ export default function OnderdelenIndex({ onderdelen, filters }: Props) {
         {
             key: 'type',
             label: t('Type'),
-            render: (o) => <Badge variant="outline">{t(o.type)}</Badge>,
+            render: (o) => (
+                <Badge
+                    variant="outline"
+                    className="border-soli-line font-normal text-muted-foreground"
+                >
+                    {t(o.type)}
+                </Badge>
+            ),
         },
         {
             key: 'actieve_relaties_count',
@@ -116,8 +124,7 @@ export default function OnderdelenIndex({ onderdelen, filters }: Props) {
         >
             <Head title={t('Sections')} />
             <div className="space-y-4 p-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold">{t('Sections')}</h2>
+                <PageBanner eyebrow={t('Management')} title={t('Sections')}>
                     {can('onderdelen.create') && (
                         <Dialog open={open} onOpenChange={setOpen}>
                             <DialogTrigger asChild>
@@ -220,7 +227,7 @@ export default function OnderdelenIndex({ onderdelen, filters }: Props) {
                             </DialogContent>
                         </Dialog>
                     )}
-                </div>
+                </PageBanner>
 
                 <div className="flex items-center gap-4">
                     <div className="w-full sm:w-64">

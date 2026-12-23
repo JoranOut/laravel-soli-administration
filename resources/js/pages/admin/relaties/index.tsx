@@ -6,6 +6,7 @@ import { DataTable } from '@/components/admin/data-table';
 import type { Column, SortDirection } from '@/components/admin/data-table';
 import { Pagination } from '@/components/admin/pagination';
 import { SearchInput } from '@/components/admin/search-input';
+import { PageBanner } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -74,7 +75,11 @@ export default function RelatiesIndex({
             render: (relatie) => (
                 <div className="flex flex-wrap gap-1">
                     {relatie.types?.map((type) => (
-                        <Badge key={type.id} variant="secondary">
+                        <Badge
+                            key={type.id}
+                            variant="outline"
+                            className="border-soli-line font-normal text-muted-foreground"
+                        >
                             {type.naam}
                         </Badge>
                     ))}
@@ -138,8 +143,7 @@ export default function RelatiesIndex({
         >
             <Head title={t('Relations')} />
             <div className="space-y-4 p-4">
-                <div className="flex items-center justify-between gap-4">
-                    <h2 className="text-lg font-semibold">{t('Relations')}</h2>
+                <PageBanner eyebrow={t('Management')} title={t('Relations')}>
                     {can('relaties.create') && (
                         <Button asChild className="max-sm:size-9 max-sm:px-0">
                             <Link
@@ -158,7 +162,7 @@ export default function RelatiesIndex({
                             </Link>
                         </Button>
                     )}
-                </div>
+                </PageBanner>
 
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                     <div className="flex gap-2 sm:contents">

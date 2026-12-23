@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { WizardStepIndicator } from '@/components/admin/wizard-step-indicator';
 import type { WizardStep } from '@/components/admin/wizard-step-indicator';
+import { PageBanner } from '@/components/page-banner';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
@@ -170,107 +171,113 @@ export default function RelatieCreate({
             ]}
         >
             <Head title={t('New relation')} />
-            <div className="mx-auto max-w-4xl space-y-6 p-4">
-                <WizardStepIndicator
-                    steps={steps}
-                    currentStep={currentStep}
-                    onStepClick={setCurrentStep}
+            <div className="space-y-6 p-4">
+                <PageBanner
+                    eyebrow={t('Relations')}
+                    title={t('New relation')}
                 />
+                <div className="mx-auto max-w-4xl space-y-6">
+                    <WizardStepIndicator
+                        steps={steps}
+                        currentStep={currentStep}
+                        onStepClick={setCurrentStep}
+                    />
 
-                <div className="min-h-[400px]">
-                    {currentStep === 1 && (
-                        <Step1Personal
-                            data={data}
-                            setData={setData}
-                            errors={errors}
-                            relatieTypes={relatieTypes}
-                            onderdelen={onderdelen}
-                        />
-                    )}
-                    {currentStep === 2 && (
-                        <Step2Contact
-                            data={data}
-                            setData={setData}
-                            errors={errors}
-                        />
-                    )}
-                    {currentStep === 3 && (
-                        <Step3Membership
-                            data={data}
-                            setData={setData}
-                            errors={errors}
-                            onderdelen={onderdelen}
-                            instrumentSoorten={instrumentSoorten}
-                        />
-                    )}
-                    {currentStep === 4 && (
-                        <Step4Education
-                            data={data}
-                            setData={setData}
-                            errors={errors}
-                        />
-                    )}
-                    {currentStep === 5 && (
-                        <Step5Summary
-                            data={data}
-                            relatieTypes={relatieTypes}
-                            onderdelen={onderdelen}
-                            instrumentSoorten={instrumentSoorten}
-                            onNavigateToStep={setCurrentStep}
-                        />
-                    )}
-                </div>
-
-                <div className="flex items-center justify-between border-t pt-4">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => router.get('/admin/relaties')}
-                    >
-                        {t('Cancel')}
-                    </Button>
-
-                    <div className="flex gap-2">
-                        {currentStep > 1 && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={goBack}
-                            >
-                                {t('Previous')}
-                            </Button>
+                    <div className="min-h-[400px]">
+                        {currentStep === 1 && (
+                            <Step1Personal
+                                data={data}
+                                setData={setData}
+                                errors={errors}
+                                relatieTypes={relatieTypes}
+                                onderdelen={onderdelen}
+                            />
                         )}
+                        {currentStep === 2 && (
+                            <Step2Contact
+                                data={data}
+                                setData={setData}
+                                errors={errors}
+                            />
+                        )}
+                        {currentStep === 3 && (
+                            <Step3Membership
+                                data={data}
+                                setData={setData}
+                                errors={errors}
+                                onderdelen={onderdelen}
+                                instrumentSoorten={instrumentSoorten}
+                            />
+                        )}
+                        {currentStep === 4 && (
+                            <Step4Education
+                                data={data}
+                                setData={setData}
+                                errors={errors}
+                            />
+                        )}
+                        {currentStep === 5 && (
+                            <Step5Summary
+                                data={data}
+                                relatieTypes={relatieTypes}
+                                onderdelen={onderdelen}
+                                instrumentSoorten={instrumentSoorten}
+                                onNavigateToStep={setCurrentStep}
+                            />
+                        )}
+                    </div>
 
-                        {currentStep < TOTAL_STEPS && (
-                            <>
-                                {isSkippableStep && (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={goNext}
-                                    >
-                                        {t('Skip')}
-                                    </Button>
-                                )}
+                    <div className="flex items-center justify-between border-t border-soli-sand pt-4">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => router.get('/admin/relaties')}
+                        >
+                            {t('Cancel')}
+                        </Button>
+
+                        <div className="flex gap-2">
+                            {currentStep > 1 && (
                                 <Button
                                     type="button"
-                                    onClick={goNext}
-                                    disabled={!canGoNext()}
+                                    variant="outline"
+                                    onClick={goBack}
                                 >
-                                    {t('Next')}
+                                    {t('Previous')}
                                 </Button>
-                            </>
-                        )}
+                            )}
 
-                        {currentStep === TOTAL_STEPS && (
-                            <Button
-                                type="button"
-                                onClick={handleSubmit}
-                                disabled={processing}
-                            >
-                                {t('Save')}
-                            </Button>
-                        )}
+                            {currentStep < TOTAL_STEPS && (
+                                <>
+                                    {isSkippableStep && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={goNext}
+                                        >
+                                            {t('Skip')}
+                                        </Button>
+                                    )}
+                                    <Button
+                                        type="button"
+                                        onClick={goNext}
+                                        disabled={!canGoNext()}
+                                    >
+                                        {t('Next')}
+                                    </Button>
+                                </>
+                            )}
+
+                            {currentStep === TOTAL_STEPS && (
+                                <Button
+                                    type="button"
+                                    onClick={handleSubmit}
+                                    disabled={processing}
+                                >
+                                    {t('Save')}
+                                </Button>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
