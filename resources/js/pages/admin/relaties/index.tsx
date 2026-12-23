@@ -70,7 +70,7 @@ export default function RelatiesIndex({
         },
         {
             key: 'types',
-            label: t('Type'),
+            label: t('Relation type'),
             card: 'detail',
             render: (relatie) => (
                 <div className="flex flex-wrap gap-1">
