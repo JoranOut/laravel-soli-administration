@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "918c31b947f904fc7c15a4c4438ce056",
+    "content-hash": "1a0396f83d0994bb17fe000a69eec04e",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -4209,7 +4209,7 @@
             "version": "4.0.5",
             "source": {
                 "type": "git",
-                "url": "git@github.com:phpseclib/phpseclib.git",
+                "url": "https://github.com/phpseclib/phpseclib.git",
                 "reference": "1b897b63639864ddc5506a806cb81162b16f7bef"
             },
             "dist": {
