@@ -34,6 +34,8 @@ import type {
 type Props = {
     current: ReleaseInfo | null;
     latest: ReleaseInfo | null;
+    updateAvailable: boolean;
+    channel: string;
     latestError: string | null;
     cannotUpdateReason: string | null;
     phpVersion: string;
@@ -263,6 +265,8 @@ function UpdateProgress({ update, t }: { update: AppUpdate; t: Translate }) {
 export default function Updates({
     current,
     latest,
+    updateAvailable,
+    channel,
     latestError,
     cannotUpdateReason,
     update,
@@ -287,7 +291,7 @@ export default function Updates({
         { title: t('Updates'), href: '/admin/updates' },
     ];
 
-    const upToDate = !!latest && latest.tag === current?.tag;
+    const upToDate = !!latest && !updateAvailable;
 
     function handleUpdate() {
         setProcessing(true);
@@ -315,6 +319,14 @@ export default function Updates({
                         {t('Installed')}
                     </span>
                     <ReleaseLabel release={current} t={t} />
+                    <span className="text-muted-foreground">
+                        {t('Channel')}
+                    </span>
+                    <span>
+                        {channel === 'nightly'
+                            ? t('Nightly: a build after every merge')
+                            : t('Stable: versioned releases')}
+                    </span>
                     <span className="text-muted-foreground">{t('Latest')}</span>
                     <span className="flex flex-wrap items-center gap-2">
                         {latestError ? (
@@ -326,6 +338,11 @@ export default function Updates({
                         ) : (
                             <span className="text-muted-foreground">
                                 {t('No releases published yet.')}
+                            </span>
+                        )}
+                        {upToDate && latest?.tag !== current?.tag && (
+                            <span className="text-xs text-muted-foreground">
+                                {t('Not newer than the installed release.')}
                             </span>
                         )}
                         {latest?.url && (
