@@ -4,7 +4,11 @@ import { useState } from 'react';
 
 import { TabNavigation } from '@/components/admin/tab-navigation';
 import type { Tab } from '@/components/admin/tab-navigation';
-import { PageBanner, bannerBadgeClass } from '@/components/page-banner';
+import {
+    PageBanner,
+    bannerBadgeClass,
+    bannerBadgeFilledClass,
+} from '@/components/page-banner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -123,7 +127,7 @@ export default function RelatieShow({
                         variant="outline"
                         className={
                             relatie.actief
-                                ? 'border-transparent bg-soli-gold text-soli-ink'
+                                ? bannerBadgeFilledClass
                                 : bannerBadgeClass
                         }
                     >

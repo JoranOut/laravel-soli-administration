@@ -16,7 +16,7 @@ export function AccentSection({
     return (
         <section className="space-y-6 border-l-2 border-soli-gold/70 pl-4 sm:pl-6">
             <div className="space-y-0.5">
-                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-soli-maroon dark:text-soli-gold">
+                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-soli-maroon dark:text-soli-on-dark">
                     <Icon className="size-5 text-soli-gold" aria-hidden />
                     {title}
                 </h2>

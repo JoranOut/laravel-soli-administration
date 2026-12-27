@@ -61,7 +61,7 @@ export function TabNavigation({
                             className={cn(
                                 'rounded-none border-b-2 border-transparent',
                                 activeTab === tab.key &&
-                                    'border-soli-gold text-soli-maroon dark:text-soli-gold',
+                                    'border-soli-gold text-soli-maroon dark:text-soli-on-dark',
                             )}
                             onClick={() => onTabChange(tab.key)}
                         >

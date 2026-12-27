@@ -18,7 +18,7 @@ export function PageBanner({
     return (
         <div
             className={cn(
-                'relative -mx-4 -mt-4 overflow-hidden border-b-4 border-soli-gold bg-soli-maroon px-4 py-6 text-soli-cream',
+                'relative -mx-4 -mt-4 overflow-hidden border-b-4 border-soli-gold bg-soli-maroon px-4 py-6 text-soli-on-dark [--color-ring:var(--soli-on-dark)]',
                 className,
             )}
         >
@@ -29,7 +29,7 @@ export function PageBanner({
             <div className="relative flex flex-wrap items-end justify-between gap-4">
                 <div className="min-w-0 space-y-1">
                     {eyebrow && (
-                        <p className="text-xs font-semibold tracking-widest text-soli-gold uppercase">
+                        <p className="text-xs font-semibold tracking-widest text-soli-silver uppercase">
                             {eyebrow}
                         </p>
                     )}
@@ -37,13 +37,13 @@ export function PageBanner({
                         {title}
                     </h1>
                     {description && (
-                        <p className="text-sm text-soli-cream/80">
+                        <p className="text-sm text-soli-on-dark/80">
                             {description}
                         </p>
                     )}
                 </div>
                 {children && (
-                    <div className="flex flex-wrap items-center gap-2 [&_[data-variant=default]]:bg-soli-gold [&_[data-variant=default]]:text-soli-ink [&_[data-variant=default]]:hover:bg-soli-gold/90 [&_[data-variant=outline]]:border-white/30 [&_[data-variant=outline]]:bg-white/10 [&_[data-variant=outline]]:text-soli-cream [&_[data-variant=outline]]:hover:bg-white/20">
+                    <div className="flex flex-wrap items-center gap-2 [&_[data-variant=default]]:bg-soli-on-dark [&_[data-variant=default]]:text-soli-maroon [&_[data-variant=default]]:hover:bg-soli-on-dark/90 [&_[data-variant=outline]]:border-soli-on-dark [&_[data-variant=outline]]:bg-transparent [&_[data-variant=outline]]:text-soli-on-dark [&_[data-variant=outline]]:hover:bg-white/10">
                         {children}
                     </div>
                 )}
@@ -53,4 +53,8 @@ export function PageBanner({
 }
 
 /** Badge look for use inside a PageBanner. */
-export const bannerBadgeClass = 'border-white/30 bg-white/10 text-soli-cream';
+export const bannerBadgeClass = 'border-white/30 bg-white/10 text-soli-on-dark';
+
+/** Filled badge inside a PageBanner, for the state that matters (active, in use). */
+export const bannerBadgeFilledClass =
+    'border-transparent bg-soli-on-dark text-soli-maroon';

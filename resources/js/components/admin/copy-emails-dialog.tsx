@@ -97,7 +97,7 @@ export function CopyEmailsDialog({ open, onOpenChange, relaties }: Props) {
                         ) : (
                             <Copy className="mr-2 h-4 w-4" />
                         )}
-                        {copiedText ? t('Emails copied!') : t('Copy emails')}
+                        {copiedText ? t('Emails copied') : t('Copy emails')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

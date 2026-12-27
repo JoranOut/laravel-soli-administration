@@ -120,7 +120,7 @@ export default function Roles({
                         {Object.entries(groupedPermissions).map(
                             ([resource, perms]) => (
                                 <section key={resource}>
-                                    <h3 className="pt-2 pb-1 text-xs font-semibold tracking-wider text-soli-maroon uppercase">
+                                    <h3 className="pt-2 pb-1 text-xs font-semibold tracking-wider text-soli-maroon uppercase dark:text-soli-silver">
                                         {resource}
                                     </h3>
                                     <ul className="divide-y divide-soli-line border-y border-soli-sand">
@@ -177,7 +177,7 @@ export default function Roles({
                                         >
                                             <TableCell
                                                 colSpan={roles.length + 1}
-                                                className="pt-4 pb-1 text-xs font-semibold tracking-wider text-soli-maroon uppercase"
+                                                className="pt-4 pb-1 text-xs font-semibold tracking-wider text-soli-maroon uppercase dark:text-soli-silver"
                                             >
                                                 {resource}
                                             </TableCell>
