@@ -63,11 +63,21 @@
     --color-soli-maroon: var(--soli-maroon);
     --color-soli-maroon-dark: var(--soli-maroon-dark);
     --color-soli-gold: var(--soli-gold);
+    --color-soli-purple: var(--soli-purple);
+    --color-soli-silver: var(--soli-silver);
+    --color-soli-lilac: var(--soli-lilac);
     --color-soli-ink: var(--soli-ink);
+    --color-soli-on-dark: var(--soli-on-dark);
     --color-soli-cream: var(--soli-cream);
     --color-soli-paper: var(--soli-paper);
     --color-soli-sand: var(--soli-sand);
     --color-soli-line: var(--soli-line);
+
+    /* Type scale of wp-soli-gutenberg-theme: 12 / 14 / 16 / 18 / 22, then the h2 clamp. xl and 2xl are redefined so they land on it. */
+    --text-xl: 1.375rem;
+    --text-xl--line-height: 1.3;
+    --text-2xl: clamp(1.75rem, 3.2vw, 2.5rem);
+    --text-2xl--line-height: 1.1;
 }
 
 :root {
@@ -89,7 +99,7 @@
     --destructive-foreground: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: #c9a24a;
+    --ring: #7a1f2b;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
@@ -97,29 +107,37 @@
     --chart-5: oklch(0.769 0.188 70.08);
     --radius: 0.625rem;
     --sidebar: #f7f2ea;
-    --sidebar-foreground: #1a1a2e;
+    --sidebar-foreground: #2a1a33;
     --sidebar-primary: #7a1f2b;
     --sidebar-primary-foreground: #faf6ee;
     --sidebar-accent: #ede3d1;
     --sidebar-accent-foreground: #7a1f2b;
     --sidebar-border: #e6e2da;
-    --sidebar-ring: #c9a24a;
+    --sidebar-ring: #7a1f2b;
 
     /* Palette of wp-soli-gutenberg-theme (theme.json) */
     --soli-maroon: #7a1f2b;
     --soli-maroon-dark: #5a1620;
     --soli-gold: #c9a24a;
-    --soli-ink: #1a1a2e;
+    --soli-purple: #482365;
+    --soli-silver: #b9b4bd;
+    --soli-lilac: #f2eef4;
+    --soli-ink: #2a1a33;
     --soli-cream: #faf6ee;
     --soli-paper: #f5efe6;
     --soli-sand: #e8dcc6;
     --soli-line: #e6e2da;
+    /* Cream for text and filled buttons on maroon or purple; unlike --soli-cream it does not turn into a surface in dark mode. */
+    --soli-on-dark: #faf6ee;
 }
 
 .dark {
     --soli-maroon: #7a1f2b;
     --soli-maroon-dark: #5a1620;
     --soli-gold: #c9a24a;
+    --soli-purple: #482365;
+    --soli-silver: #b9b4bd;
+    --soli-lilac: oklch(0.24 0.025 315);
     --soli-ink: #f5efe6;
     --soli-cream: oklch(0.2 0.01 60);
     --soli-paper: oklch(0.23 0.012 60);

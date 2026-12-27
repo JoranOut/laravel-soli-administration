@@ -13,7 +13,11 @@ import { AccentSection } from '@/components/accent-section';
 import { CopyEmailsDialog } from '@/components/admin/copy-emails-dialog';
 import { RelatieLink } from '@/components/admin/relatie-link';
 import InputError from '@/components/input-error';
-import { PageBanner, bannerBadgeClass } from '@/components/page-banner';
+import {
+    PageBanner,
+    bannerBadgeClass,
+    bannerBadgeFilledClass,
+} from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -114,7 +118,7 @@ export default function OnderdeelShow({
                         <>
                             {onderdeel.naam}
                             {onderdeel.afkorting && (
-                                <span className="ml-2 text-lg font-normal text-soli-cream/70">
+                                <span className="ml-2 text-lg font-normal text-soli-on-dark/70">
                                     ({onderdeel.afkorting})
                                 </span>
                             )}
@@ -129,7 +133,7 @@ export default function OnderdeelShow({
                         variant="outline"
                         className={
                             onderdeel.actief
-                                ? 'border-transparent bg-soli-gold text-soli-ink'
+                                ? bannerBadgeFilledClass
                                 : bannerBadgeClass
                         }
                     >

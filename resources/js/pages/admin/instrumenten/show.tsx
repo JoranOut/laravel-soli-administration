@@ -12,7 +12,11 @@ import { useState } from 'react';
 import { AccentSection } from '@/components/accent-section';
 import { DateRangeDisplay } from '@/components/admin/date-range-display';
 import { RelatieLink } from '@/components/admin/relatie-link';
-import { PageBanner, bannerBadgeClass } from '@/components/page-banner';
+import {
+    PageBanner,
+    bannerBadgeClass,
+    bannerBadgeFilledClass,
+} from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -366,7 +370,7 @@ export default function InstrumentShow({ instrument, relaties }: Props) {
                         variant={statusVariant(instrument.status)}
                         className={cn(
                             statusVariant(instrument.status) === 'default' &&
-                                'bg-soli-gold text-soli-ink',
+                                bannerBadgeFilledClass,
                             statusVariant(instrument.status) === 'outline' &&
                                 bannerBadgeClass,
                         )}

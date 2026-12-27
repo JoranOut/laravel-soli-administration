@@ -35,7 +35,7 @@ export function FormFieldset({
     return (
         <fieldset className={cn('min-w-0 p-4 @xl:p-6', className)}>
             <legend className="float-left mb-4 flex w-full flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold tracking-wider text-soli-maroon uppercase dark:text-soli-gold">
+                <span className="text-xs font-semibold tracking-wider text-soli-maroon uppercase dark:text-soli-silver">
                     {legend}
                 </span>
                 {action}
